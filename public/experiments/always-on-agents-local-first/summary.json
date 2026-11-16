@@ -1,0 +1,67 @@
+{
+  "post": "always-on-agents-local-first",
+  "recorded_at": "2026-11-15",
+  "reference_article": {
+    "title": "Building always-on agents",
+    "author": "William Hu (Anthropic)",
+    "published_date": "2026-11-13",
+    "url": "https://claude.com/resources/articles/building-always-on-agents",
+    "five_primitives": [
+      "event_inbox",
+      "timers",
+      "memory",
+      "permissions",
+      "outbox"
+    ]
+  },
+  "local_runtime": {
+    "repository": "https://github.com/zjshen14/agy-hq",
+    "external_go_dependencies": 0,
+    "end_to_end_sandbox_workflows": 38,
+    "privacy_invariants": 6
+  },
+  "primitives_metrics": {
+    "event_inbox": {
+      "active_store": "local/memory/events.json",
+      "archive_store": "local/memory/events_archive.jsonl",
+      "lease_ttl_minutes": 15,
+      "max_retry_attempts": 5,
+      "max_batch_events_per_turn": 25,
+      "precheck_timeout_seconds": 15,
+      "unchanged_precheck_llm_tokens": 0
+    },
+    "timers": {
+      "store": "local/memory/timers.json",
+      "categories": ["follow_up", "schedule"],
+      "min_followup_horizon_minutes": 1,
+      "max_active_followups": 50
+    },
+    "memory": {
+      "startup_index": "local/MEMORY.md",
+      "startup_index_max_lines": 80,
+      "reported_store": "local/memory/reported.jsonl",
+      "reported_digest_items": 12,
+      "reported_digest_window_hours": 48,
+      "reported_retention_hours": 72,
+      "progress_dir": "local/memory/progress/",
+      "progress_checkpoint_max_lines": 60,
+      "compaction_warn_tokens": 160000
+    },
+    "permissions": {
+      "proposal_ttl_hours": 24,
+      "min_sha256_prefix_hex_chars": 8,
+      "structured_argv": true,
+      "resume_on_decide": true,
+      "os_sandbox_backends": ["bwrap", "sandbox-exec"]
+    },
+    "outbox": {
+      "tiers": ["interrupt", "brief_rollup", "ideas_feed", "silent_ledger"],
+      "eval_golden_cases": 10,
+      "eval_passed_cases": 10,
+      "urgent_interrupt_recall": 1.0,
+      "quiet_hours_suppression": 1.0,
+      "duplicate_suppression_rate": 1.0,
+      "false_interrupt_rate": 0.0
+    }
+  }
+}
