@@ -460,25 +460,25 @@ function cover(lang) {
     64,
     78,
     zh
-      ? '工程读书笔记与架构实践 · Anthropic × agy-hq'
-      : 'Reading Notes & Systems Design · Anthropic × agy-hq',
+      ? '开源全天候个人助理实践 · github.com/zjshen14/agy-hq'
+      : 'Open-Source Local Agent OS · github.com/zjshen14/agy-hq',
     24,
-    muted,
-    500
+    purple,
+    600
   );
   out += text(
     64,
     152,
-    zh ? '读《构建全天候 Agent》：' : 'Building Always-On Agents,',
-    50,
+    zh ? '好用的全天候 Agent，99% 时间都在睡觉' : "Your 'Always-On' Agent Should Sleep",
+    zh ? 47 : 49,
     ink,
     700
   );
   out += text(
     64,
     220,
-    zh ? '把五大核心原语装进本地工作站' : 'Translated to a Local Workstation',
-    zh ? 47 : 46,
+    zh ? '把 Anthropic 五大原语搬进你自己的电脑' : '99% of the Time: 5 Primitives, Built Locally',
+    zh ? 44 : 43,
     ink,
     700
   );
@@ -487,38 +487,38 @@ function cover(lang) {
   out += rect(428, 276, 344, 246, '#ffffff', 20, `stroke="${tealStroke}" stroke-width="2"`);
   out += rect(792, 276, 344, 246, '#ffffff', 20, `stroke="${amberStroke}" stroke-width="2"`);
 
-  out += text(92, 330, zh ? '休眠唤醒与事件流' : 'Sleep-Wake & Events', 21, muted, 600);
-  out += text(92, 410, zh ? '0 Token 预检' : '0-Token Polls', zh ? 38 : 37, purple, 700);
-  out += text(92, 470, zh ? 'flock 事件收件箱 + 双类定时器' : 'flock Event Inbox + Follow-Up Timers', 16, muted);
+  out += text(92, 330, zh ? '无需数据库也不断档' : 'No Postgres Required', 21, muted, 600);
+  out += text(92, 410, zh ? '0 Token 巡检' : '0-Token Polls', zh ? 38 : 37, purple, 700);
+  out += text(92, 470, zh ? '本地文件队列 + Agent 自设闹钟' : 'Local event queue + self-set timers', 16, muted);
 
-  out += text(456, 330, zh ? '缓存友好与跨轮接力' : 'Continuity & Memory', 21, muted, 600);
-  out += text(456, 410, zh ? '防重与进度卡' : 'Anti-Repeat', zh ? 38 : 38, teal, 700);
-  out += text(456, 470, zh ? 'reported 账本 + progress/ + 深夜核验' : 'reported.jsonl, progress/ & dreaming', 15.5, muted);
+  out += text(456, 330, zh ? '省缓存且不重复唠叨' : 'Smart Memory, No Nagging', 21, muted, 600);
+  out += text(456, 410, zh ? '防重与进度卡' : 'Zero Repeat', zh ? 38 : 38, teal, 700);
+  out += text(456, 470, zh ? '记住说过的话 + 跨天接力不丢上下文' : 'Remembers past alerts & task handoffs', 15.5, muted);
 
-  out += text(820, 330, zh ? '权限闭环与信噪比' : 'Safety & Paced Outbox', 21, muted, 600);
+  out += text(820, 330, zh ? '点下拒绝也能自动改稿' : 'Safe & Quiet by Default', 21, muted, 600);
   out += text(820, 410, '10/10 Eval', 40, amber, 700);
-  out += text(820, 470, zh ? '系统沙箱、审批回流唤醒与四级发件' : 'OS sandbox, deferred resume & 4 tiers', 15.5, muted);
+  out += text(820, 470, zh ? '系统沙箱护私钥 + 审批回流唤醒' : 'OS key masking & round-trip approvals', 15.5, muted);
 
   out += text(
     64,
     584,
     zh
-      ? '对照云端数据库参考方案，拆解零外部依赖 Go 本地文件锁与 38 项沙箱测试的完整实现。'
-      : 'Comparing cloud DB blueprints with zero-dependency Go file locks, OS sandboxes & 38 E2E workflows.',
-    22,
+      ? '零外部依赖 Go 单文件 · 一行 ./scripts/bootstrap.sh --demo 60 秒上手 → github.com/zjshen14/agy-hq'
+      : 'Zero external Go deps · Try in 60s (--demo) at github.com/zjshen14/agy-hq (Apache 2.0)',
+    21.5,
     ink,
-    500
+    600
   );
 
   return svg(
     1200,
     630,
     zh
-      ? '读 Anthropic《构建全天候 Agent》笔记：在本地工作站用 agy-hq 落地五大核心原语'
-      : 'Notes on Anthropic’s Building Always-On Agents—and How We Build One Locally in agy-hq',
+      ? '真正好用的全天候 Agent，99% 的时间都在睡觉：把 Anthropic 的五大原语搬进你自己的电脑'
+      : 'Your Always-On Agent Should Sleep 99% of the Time: Building Anthropic’s 5 Primitives Locally',
     zh
-      ? '对比云端数据库参考架构与本地优先工作站：0 Token 预检与事件收件箱、双类定时器、防重复记忆、审批回流续跑与 10/10 发件箱评测。'
-      : 'Contrasting cloud reference tables with local-first primitives: 0-token gatekeepers, durable event inbox, follow-up timers, reported anti-repetition, deferred resume, and 10/10 outbox evals.',
+      ? '无需折腾云端数据库：用零依赖 Go 小工具 agy-hq 在个人电脑上落地事件队列、自设闹钟、防重记忆、审批续跑与静默发件箱。'
+      : 'Skip the cloud database stack: how agy-hq runs event queues, follow-up timers, anti-repeat memory, round-trip approvals, and a quiet outbox locally.',
     out,
     '#f4f0e8'
   );

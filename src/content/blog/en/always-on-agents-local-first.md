@@ -1,130 +1,121 @@
 ---
-title: "Notes on Anthropic’s ‘Building Always-On Agents’—and How We Build One Locally in agy-hq"
-seoTitle: "Building Local-First Always-On Agents: Anthropic’s 5 Primitives in agy-hq"
-description: "Reading Anthropic’s guide to always-on agents alongside agy-hq: how the five core primitives—event inbox, two-class timers, anti-repetition memory, unattended permissions, and a paced outbox—translate from cloud databases to a zero-dependency local workstation."
+title: "Your 'Always-On' Agent Should Sleep 99% of the Time: Building Anthropic’s 5 Primitives Locally"
+seoTitle: "Always-On Agents Without a Cloud Stack: Anthropic’s 5 Primitives in agy-hq"
+description: "Anthropic just published a great blueprint on building always-on agents. Here is what happens when you build those same five primitives—event queues, self-set timers, anti-repeat memory, round-trip approvals, and a quiet outbox—on a local machine with agy-hq."
 ogImage: "/images/always-on-agents-local-first-en.png"
-ogImageAlt: "Building Always-On Agents, Translated to a Local Workstation: 0-token polls with a flock Event Inbox and Follow-Up timers, anti-repetition memory with reported.jsonl and progress/ handoffs, and OS sandboxing with round-trip approvals and 10/10 outbox evals."
+ogImageAlt: "Your Always-On Agent Should Sleep 99% of the Time: 0-token polls, anti-repeat memory, and safe round-trip approvals built locally in github.com/zjshen14/agy-hq."
 pubDate: 2026-11-15
 tags: ["ai", "agent", "architecture", "antigravity", "golang", "systems", "engineering", "productivity"]
 draft: false
 ---
 
-A couple of days ago, William Hu at Anthropic published [*Building always-on agents*](https://claude.com/resources/articles/building-always-on-agents)—one of the clearest systems write-ups so far on what separates a chat-triggered assistant from a stateful, proactive one.
+Almost everyone tinkering with AI agents eventually tries the same weekend project: hook a coding agent up to a cron job, point it at your repos and inbox, and call it a "24/7 personal assistant."
 
-The best line in the piece is right near the top: **an "always-on" agent is not actually always on.** That phrase describes how it feels to the user, not a model burning tokens in an infinite loop. Under the hood, a healthy proactive agent spends more than 99% of its life completely asleep at zero compute. It wakes up briefly when an event arrives, works inside a session, writes down what changed, and goes right back to sleep.
+By Tuesday morning, one of two things usually happens. Either it quietly died overnight because a login token expired and nothing told you, or it burned through half your quota pinging your phone four times about the exact same failing build.
 
-The agent loop itself is ordinary. Almost all of the real engineering lives in **five surrounding primitives** that decide *when* the agent wakes up, *what* survives between runs, and *how* its work reaches you without turning into notification spam:
+A couple of days ago, William Hu at Anthropic published [*Building always-on agents*](https://claude.com/resources/articles/building-always-on-agents), and the opening point immediately clicked: **an "always-on" agent isn't actually always on.** Done right, it spends 99% of its life completely asleep at zero tokens. It wakes up for a short burst when something happens, writes down what changed, and goes right back to sleep.
 
-1. An **Event Inbox**
-2. **Timers** (`Schedules` vs. `Follow-ups`)
-3. **Memory** (pointers, task progress, and a record of what was already reported)
-4. **Permissions** (credential isolation and deferred approvals)
-5. A paced **Outbox**
+The model loop inside is nothing exotic. What actually keeps a 24/7 agent from going off the rails are **five pieces of plumbing around the model**:
 
-Reading Anthropic's blueprint felt like comparing field notes from two opposite ends of the deployment spectrum. Their reference architecture naturally assumes a **cloud service stack**: HTTP handlers writing into relational database tables, object storage for memory files, container sandboxes behind an external credential-injecting proxy, and background worker pools.
+1. An **Event Inbox** (so triggers don't collide or vanish)
+2. **Timers** (both recurring schedules *and* alarms the agent sets for itself)
+3. **Memory** (including what it *already* told you, so it stops repeating itself)
+4. **Permissions** (safe background access + approvals that resume where they left off)
+5. A quiet-by-default **Outbox**
 
-In **[`agy-hq`](https://github.com/zjshen14/agy-hq)**—the open-source personal assistant workspace I run daily on **Google Antigravity** ([intro post](/en/blog/introducing-agy-hq/))—I needed those exact same five guarantees, but under a very different constraint: **everything runs locally on a single Mac or Linux workstation**, compiled into one static Go binary (`./bin/hq`) with **zero external `go.mod` dependencies**, keeping every personal note, credential, and transcript inside a git-ignored `local/` vault.
+Anthropic's guide sketches those five pieces for a cloud backend—Postgres tables, object storage, and HTTP credential proxies. Over in **[`agy-hq`](https://github.com/zjshen14/agy-hq)**—the open-source personal assistant setup I run every day on Google Antigravity ([intro post](/en/blog/introducing-agy-hq/))—I wanted those exact same five guarantees, **without** babysitting Postgres, Redis, Docker, or a cloud server just to organize my own life.
 
-Walking through the five primitives side by side shows both *why* naive cron-plus-prompt setups quietly fall apart in daily use, and how cleanly those primitives translate to plain local files, advisory locks, and lightweight OS hooks.
+Everything in `agy-hq` compiles into a single zero-dependency Go binary on a Mac or Linux machine, keeping all personal notes, keys, and transcripts inside a git-ignored `local/` folder. Comparing Anthropic's cloud blueprint with our local setup is a fun tour of why naive cron-plus-prompt agents break—and how surprisingly far plain local files can take you.
 
 ![Comparison of the 5 always-on agent primitives between Anthropic's cloud database/proxy blueprint and agy-hq's local-first zero-dependency workstation implementation.](/diagrams/always-on-cycle-en.svg)
 
-*Same sleep-wake loop, opposite substrate: translating relational tables, object stores, and HTTP credential proxies into `0`-token shell prechecks, `flock`-locked local JSON queues, and native OS sandboxes.*
+*Same sleep-wake loop, opposite tech stack: swapping cloud databases and proxies for `0`-token shell checks, file-locked local queues, and lightweight OS sandboxes.*
 
-## 1. Event Inbox—plus `0`-token shell prechecks before an event even exists
+## 1. Stop letting triggers poke the agent directly (and filter out no-ops at `0` tokens)
 
-When people wire up their first proactive agent, the most tempting shortcut is letting every trigger—a cron job, a watched folder, or a mail script—invoke the agent directly. Anthropic calls out two classic ways that breaks:
+When you wire up your first background agent, the obvious shortcut is having every cron job or folder watcher launch the agent directly. That works right up until two triggers fire at the same moment and step on the same files—or a watcher moves an attachment out of your inbox right before the agent hits a rate limit, losing the file in limbo forever.
 
-- **Competing runs:** If a file lands in a watched folder at the exact moment a scheduled check fires, two workers wake up simultaneously and clobber the same state.
-- **Silent drops on crash or throttling:** If a watcher moves a file or advances its sync cursor *before* handing off to the agent, and the agent crashes mid-turn (or hits a daily quota cap), that event is lost forever.
+Anthropic's fix is an **Event Inbox**: triggers drop work into a durable queue, **only one worker** touches a given scope at a time, back-to-back messages for the same chat get batched into one turn, and an item is marked `done` **only after** the agent finishes cleanly.
 
-Anthropic's answer is a relational **Event Inbox** table: handlers acknowledge quickly and append `pending` rows, at most **one active worker** processes a given inbox at a time, multiple pending messages for the same session batch into one turn, and rows are marked `done` **only after** the run completes.
+In `agy-hq`, a file-locked JSON queue (`local/memory/events.json`) gives us that exact crash safety on disk without running a database server. Dropping a PDF into `local/inbox/`, receiving a message, or firing a local Git hook all line up cleanly in the same queue and retry automatically if a run gets interrupted.
 
-In `agy-hq`, we implement that exact state machine on disk without spinning up Postgres or Redis:
+Running on a personal machine also inspired one extra layer *in front* of the inbox. Cloud apps get push webhooks; a desktop often has to poll. Waking up an LLM every five minutes just to read `"0 new messages"` is pure waste. So before a recurring watcher even creates an event, `hq` runs a quick shell check and hashes the output. If nothing changed, it goes straight back to sleep at **`0` LLM tokens**—while tracking broken checks separately so an expired login shows up as a warning on your status board instead of looking like a quiet morning.
 
-- **Crash-safe `pending → leased → done` file queue:** Every trigger—dropping a PDF into `local/inbox/`, a channel watcher, a due timer, or a local Git/CI hook calling `./bin/hq events enqueue`—appends an event to `local/memory/events.json` under an ordered advisory `flock` (`local/memory/.events.lock`), with completed history rolled into `events_archive.jsonl`.
-- **Per-scope single-worker leases & session batching:** The dispatcher acquires a `15`-minute lease per `scopeKey` so two `swe-pulse` or `inbox-triage` runs never overlap, merges up to `25` pending events targeting the same `sessionId` into a single prompt turn, and advances `leased → done` only after the worker exits cleanly (retrying up to `5` times on transient failures or tripped quota circuit breakers).
-- **A local-first twist—`0`-token shell gatekeepers *upstream* of the inbox:** Cloud platforms receive push webhooks; a personal workstation often has to poll local Git remotes, CLI connectors, or watchlists. Waking an LLM every few minutes just to read `"0 unread"` wastes both money and prefix caches. Before a recurring watcher enqueues anything, `hq` runs a deterministic `15`-second shell/Go `precheck_cmd` and hashes its output (`stdout_sha256`). When nothing changed, the check finishes in milliseconds at **`0` LLM tokens**—while tracking `ConsecutiveErrors` separately so an expired auth token surfaces as a health warning on `hq_console.md` instead of masquerading as a quiet inbox.
+## 2. Not every timer is a cron job
 
-## 2. Timers: recurring `Schedules` vs. agent-set `Follow-Ups`
+Here is a subtle trap I didn't appreciate until building background workflows: **schedules and follow-ups are two completely different animals.**
 
-The second distinction in Anthropic's guide is subtle and easy to miss: **not all timers are cron jobs, and timers don't belong inside the Event Inbox.**
+- A **Schedule** is a routine you set up front, like a `7:30 AM` morning brief or an `11:30 PM` memory cleanup.
+- A **Follow-up** is a one-time alarm *the agent sets for itself* in the middle of a task—like kicking off a staging deploy and saying, *"Wake me up in 25 minutes to check if healthchecks stayed green."*
 
-Keeping future deadlines in a separate **Timers** store ensures the Event Inbox only holds work that is ready to execute *right now*. More importantly, timers split into two different categories:
+If an agent sets an in-memory timer inside a chat thread, that alarm disappears the moment the background worker exits—or whenever your desktop app restarts overnight.
 
-- **Schedules** are recurring cadences configured for standing routines (such as a `7:30 AM` morning briefing or an `11:30 PM` memory pass).
-- **Follow-ups** are one-shot deadlines *the agent sets for itself during a run*—for example, *"check in 25 minutes whether the staging deploy passed"* or *"check Thursday at 5pm whether the counterparty replied."*
+In `agy-hq`, agents can drop a one-shot follow-up onto disk (`./bin/hq timers set --in=25m ...`) and immediately exit to `0` tokens. When the 25 minutes are up, the background daemon doesn't even spawn a model directly—it just drops a wakeup event into the Event Inbox pointing back at that saved session, getting locking and crash retries for free.
 
-If an agent relies only on in-memory session timers, any follow-up dies the moment an ephemeral background worker exits (or whenever the desktop app restarts overnight). In `agy-hq`, `./bin/hq timers` persists both `follow_up` and `schedule` entries in `local/memory/timers.json`:
+## 3. Memory that doesn't nag you twice—or blow your prompt cache
 
-```bash
-./bin/hq timers set --in=25m --scope=deploy-check --session="$CONV_ID" \
-  --title="Verify staging healthcheck" \
-  --prompt="Check whether the staging deploy finished cleanly and summarize any errors."
-```
+Anyone who has run a scheduled agent has hit the "broken record" problem.
 
-Once set, the worker exits immediately and drops to `0` tokens. When `dueAt` arrives, `hq daemon` never spawns a model directly—it marks the follow-up `done` (or advances a recurring schedule's next run time) and **enqueues a standard event into `events.json`**, inheriting single-worker locking, retries, and session resumption for free.
-
-On a personal desktop, we also found it helpful to keep scheduling ownership explicit: system-level `0`-token watchers, `morning-brief`, and `sleep-consolidate` belong to `hq daemon` (`triggers.yaml`), whereas ad-hoc personal reminders you ask for in conversation use Antigravity's native chat `schedule` UI so they stay visible and one-click cancellable in the sidebar.
-
-## 3. Memory: pointers, `reported` anti-repetition, and cache-warm prefixes
-
-Anthropic's memory section distills four practical rules for agents that wake up across dozens of disjointed runs:
-
-1. **Save pointers, not copies:** Memory should store only what the agent cannot look up again; if state already lives in Git or an issue tracker, keep a pointer.
-2. **Separate "loaded every run" from "read on demand":** Load compact instructions, a short directory index, and **past reported messages** at startup; pull topic notes and per-task progress files only when relevant.
-3. **Flush before compaction:** Context compaction is lossy, so durable decisions and task progress belong on disk *before* older turns are summarized away.
-4. **Add offline dreaming:** Periodically review past transcripts to prune outdated facts and surface patterns that span multiple sessions.
+At `9:00 AM`, a background check spots a red build and sends you: *"PR #42 CI Failing."* At `2:00 PM`, a fresh run wakes up, sees the same broken build, and sends: *"CI Failure on PR #42."* Simple title matching misses the rewording, and because the two runs don't share short-term memory, your phone buzzes twice for old news.
 
 ![Two-zone prompt prefix and progressive-disclosure memory layout in agy-hq: static Zone 1 for cache hits, Zone 2 reported.jsonl anti-repetition digest, on-demand progress/<slug>.md handoffs, and verified nightly dreaming.](/diagrams/always-on-memory-prefix-en.svg)
 
-*How `agy-hq` lays out startup context and local memory: static files lead the prefix for prompt caching, `reported.jsonl` stops consecutive runs from repeating alerts, and `progress/<slug>.md` + nightly transcript checks handle long-horizon continuity.*
+*Static rules sit at the top of the prompt to keep caches warm, a short `reported` log stops repeat alerts, and task handoffs plus nightly log checks keep long projects on track.*
 
-Mapping those four rules onto `agy-hq`'s local vault highlights how tightly memory layout interacts with both **notification hygiene** and **prompt caching**:
+Anthropic's guide nails the fix: alongside user preferences and a tiny pointer index (`<= 80` lines in `agy-hq`, pointing to deeper topic notes only when needed), **load a short log of what the agent already told the user.** Passing along the last dozen delivered alerts from the past 48 hours (`reported.jsonl`) immediately cured duplicate nagging for us.
 
-- **Why `reported.jsonl` is essential for background runs:** Suppose a `9:00 AM` check spots a broken build and sends *"PR #42 CI Failing."* At `2:00 PM`, a fresh background run wakes up, sees the same red check, and phrases its alert as *"CI Failure on PR #42."* Exact title hashing misses the paraphrase—and without shared short-term memory, the agent pings you twice. Injecting a bounded `48`-hour digest of the last `12` delivered items from `local/memory/reported.jsonl` (paired with token-overlap dedup in the outbox) lets each new run see what you were already told.
-- **Two-zone static-first prefixes & lean `[Auto]` profiles:** Every byte loaded at startup is billed across runs unless it hits prefix cache. `HandleSessionStart` places stable files (`AGENTS.md`, `local/USER.md`, and the Go-capped `<= 80`-line `local/MEMORY.md` pointer index) in **Zone 1** ahead of dynamic state in **Zone 2**, and gives narrow `[Auto]` background runs a stripped-down startup profile instead of dumping the entire task board and worktree inventory into a 20-second triage turn.
-- **Bounded `progress/<slug>.md` handoffs + verified dreaming:** Ongoing multi-session tasks save structured `<= 60`-line checkpoints via `./bin/hq progress save` (`Goal`, `Completed & Verified`, `Next Steps`, `Pointers`), with automatic watermark nudges at `160k` tokens so progress lands on disk before `/compact`. At `11:30 PM`, `sleep-consolidate` cross-checks the day's turn summaries against raw `transcript.jsonl` tool outputs—so an unverified claim never hardens into long-term `topics/*.md` or bi-temporal `facts.jsonl`—and silently commits the vault to `local/.git`.
+Two other memory habits make a huge difference in daily cost and reliability:
 
-## 4 & 5. Unattended Permissions and a Paced Outbox
+- **Put static files first so prompt caching actually works:** Keeping unchanging rules and `MEMORY.md` at the very top of every startup prompt—and giving narrow background jobs a stripped-down startup context—keeps recurring wakeups cheap.
+- **Write handoff notes before compaction, and fact-check at night:** Long tasks save short `<= 60`-line handoff cards (`progress/<slug>.md`) before context compaction summarizes old turns away. Then at `11:30 PM`, a silent "dreaming" pass cross-checks the day's summaries against raw tool logs so hallucinated wins never sneak into long-term memory.
 
-Permissions and delivery are where always-on agents earn or lose trust fastest. Because background runs operate while you are away from your keyboard, Anthropic pairs **credential isolation** and **risk classification** with **Deferred Tool Calls**—pausing a run at zero idle compute when human input is needed, then **routing the user's answer back through the Event Inbox to resume the saved session**. And on the output side, every run ends in one of three explicit states—**Nothing to say**, **Send** (to a paced Outbox), or **Ask**—calibrated by offline signal-to-noise evaluations.
+## 4 & 5. Approvals that resume—and an Outbox that knows when to stay quiet
+
+Giving an unattended agent access to your machine and accounts is scary for two reasons: you don't want a stray script reading `~/.ssh`, and you don't want an eager agent sending external messages without asking.
+
+At the same time, **most approval flows in DIY agents are annoying dead ends.** Suppose your agent drafts a reply to a colleague and pops up an Approve / Reject prompt on your phone. You tap **Reject** and type: *"Push it from Tuesday to Thursday at 2pm."* In a naive setup, rejecting the command just kills the action—nobody wakes the sleeping agent back up to actually rewrite the draft!
 
 ![Unattended permissions and 4-tier outbox diagram: top shows OS credential masking, CommandArgv SHA-256 proposals, and round-trip resumption via events.json; bottom shows 4-tier pacing and 10/10 hq outbox eval metrics.](/diagrams/always-on-permissions-outbox-en.svg)
 
-*Closing the loop locally: OS sandboxes hide private keys from child processes, `SHA-256` `CommandArgv` decisions flow back into `events.json` to wake the sleeping session, and `hq outbox eval` tests routing rules in milliseconds.*
+*OS sandboxes hide private keys, `SHA-256` phone approvals loop rejections right back into the Event Inbox to redraft, and `hq outbox eval` tests notification rules in milliseconds.*
 
-Translating those two primitives onto a local workstation led to three concrete patterns in `agy-hq`:
+Following Anthropic's **Deferred Tool Call** and **Outbox** patterns made the whole loop feel seamless on a local machine:
 
-1. **OS-level credential masking + provenance taint (without a cloud proxy):** On a personal machine, there is no separate VPC proxy—any child script launched under your normal user account could try to read `~/.ssh` or `local/private/`. To bring Anthropic's *"brain vs. sandboxed hands"* separation to a workstation without Docker overhead, `./bin/hq exec-sandboxed` wraps unattended commands inside Linux `bwrap` or macOS `sandbox-exec` (Seatbelt) profiles that mask `~/.ssh` and `local/private/` at the OS level. Meanwhile, any session that reads untrusted external email or inbox files is marked **tainted** (`tainted_<conv>.json`), blocking file writes, child-subagent escapes, and gray-zone mutating CLI verbs (`curl -X POST`, `gh pr create`, `git push --force`).
-2. **Explicit `CommandArgv` locks & round-trip deferred resumption (`--resume-on-decide`):** When an agent wants to send an email, post a message, or merge a PR, `./bin/hq propose` locks an explicit `CommandArgv []string` array (or a content-hashed JSON draft file) under a `SHA-256` digest and executes under a scrubbed environment allowlist—avoiding shell `$VAR` or glob expansion surprises in `sh -c`. Crucially, `./bin/hq approve` and `./bin/hq reject --reason="Move Tuesday to Thursday at 2pm"` aren't terminal dead ends: when `--resume-on-decide` is set, your tap enqueues a resumption event straight into `events.json`, waking the original sleeping session so it can revise the draft from your rejection note or register a follow-up `wait-on` SLA automatically.
-3. **A 4-tier Outbox backed by millisecond signal-to-noise evals (`./bin/hq outbox eval`):** Healthy background checks end silently most of the time. When a run *does* have something to report, `hq outbox` routes it across four attention tiers:
-   - `interrupt` — delivered immediately to `[HQ] Front Desk` (automatically downgraded during Quiet Hours unless marked `--critical`, and never allowed from tainted sessions);
-   - `brief_rollup` — held quietly for the single `7:30 AM` Morning Brief;
-   - `ideas_feed` — low-urgency suggestions where a `>= 60%` dismissal rate flags noisy skills for cleanup; and
-   - `silent_ledger` — audit-only logs and suppressed duplicates.
+- **Hide private keys at the OS level (zero Docker required):** `./bin/hq exec-sandboxed` uses Linux `bwrap` or macOS Seatbelt (`sandbox-exec`) so background scripts literally cannot see `~/.ssh` or `local/private/`. And any session that opens an untrusted attachment gets tagged as **tainted**, blocking file writes and sneaky outbound commands.
+- **Round-trip `SHA-256` phone approvals:** Outbound commands lock an explicit argument list (no `$VAR` shell-expansion surprises) to a `SHA-256` hash and pause at `0` compute. When you tap **Approve**—or **Reject** with *"Change it to Thursday at 2pm"*—your choice drops an event right back into `events.json`, waking that sleeping chat up to revise the draft or log a follow-up reminder automatically.
+- **Start quiet, and regression-test your Outbox:** Most background checks should say nothing at all. Everything else gets sorted into four buckets: true `interrupt` alerts (held automatically during Quiet Hours unless critical), a single `7:30 AM` morning rollup, a low-priority ideas list, or a silent log. We even added a 10-case sanity suite (`./bin/hq outbox eval`) that runs in milliseconds to verify `0%` false interrupts and `100%` duplicate suppression whenever we tweak notification rules.
 
-   Taking Anthropic's eval recommendation literally, `./bin/hq outbox eval` runs a built-in `10`-case golden corpus in a few milliseconds—verifying `100%` urgent recall, `100%` quiet-hours holding, `100%` semantic duplicate suppression, and `0%` false interrupts before you tweak attention settings.
+## Two honest trade-offs of skipping the cloud
 
-## What still differs when you run locally
+Running all five primitives on your own hardware feels wonderfully snappy and private, with two obvious physical realities:
 
-Even with all five primitives in place, running an always-on agent on your own workstation comes with two honest physical trade-offs compared with a cloud deployment:
+1. **Closed laptop lids pause the clock.** On an always-on Mac mini or Linux desktop, schedules fire on the dot. On a laptop asleep in your backpack at `7:30 AM`, due jobs wait patiently on disk until you open the lid—nothing gets lost, just delayed.
+2. **OS path sandboxes aren't full cloud VMs.** `bwrap` and Seatbelt hide your keys and private vault folders with zero setup, though locking down local network ports still takes extra firewall rules if you run untrusted code.
 
-1. **Machine sleep bounds schedule exactness.** On an always-on desktop Mac mini or Linux box, `launchd` and `systemd` fire right on the minute. On a laptop closed in your backpack at `7:30 AM`, due schedules wait until you pop the lid open—durable in `timers.json` so nothing is dropped, just delayed until wake.
-2. **Lightweight OS sandboxes aren't full microVMs.** Wrapping commands in `bwrap` or `sandbox-exec` cleanly hides `~/.ssh` and `local/private/` with zero setup, though strict LAN firewalling against arbitrary local ports still requires dedicated namespace/firewall rules if you execute untrusted code.
+The biggest takeaway from reading Anthropic's guide alongside our own codebase is reassuring: when a proactive agent feels flaky—dropping tasks, double-pinging you, or forgetting to check back—**it's almost never because the model isn't smart enough.** It's almost always one of these five surrounding pieces missing around it.
 
-What struck me most reading Anthropic's guide is how almost every frustrating failure people blame on "proactive agents being flaky"—missed triggers, duplicate pings, forgotten follow-ups, or rejected drafts that go nowhere—turns out not to be a model-intelligence bug at all. It is almost always one of those five surrounding primitives missing from the runtime. Whether your stack is Postgres in the cloud or a zero-dependency Go binary over local files, the sleep-wake checklist is remarkably universal.
+## Try it in 60 seconds (or steal the parts you like)
 
-If you want to poke around the local implementation—or borrow individual pieces like the `flock` event inbox, `timers.json`, `reported.jsonl`, or `hq outbox eval`—everything is open source under Apache 2.0 at **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)**.
+If you're building on **Google Antigravity**—or hacking on your own local always-on agent and want to borrow a file-locked event inbox, self-set timers, `reported.jsonl` dedup, or the zero-dependency Go hook setup—the entire workspace is open source (Apache 2.0) at **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)**.
+
+You can spin up a pre-loaded `--demo` sandbox on macOS or Linux in under a minute to click through the task board, inbox quarantine, and `SHA-256` approval flow without touching any of your real files:
+
+```bash
+git clone https://github.com/zjshen14/agy-hq.git && cd agy-hq
+./scripts/bootstrap.sh --demo
+./bin/hq outbox eval
+```
+
+If you give it a spin—or have your own tricks for keeping background agents quiet and reliable—drop by the [GitHub repo](https://github.com/zjshen14/agy-hq) or open an issue. Always fun comparing notes with other people building daily-driver agents!
 
 <details>
-<summary>Want the exact file paths, CLI commands, and verification numbers?</summary>
+<summary>Curious about the exact CLI commands, file paths, and test numbers?</summary>
 
-Prepared with AI assistance. References William Hu's [*Building always-on agents*](https://claude.com/resources/articles/building-always-on-agents) (Anthropic, November 13, 2026) alongside [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq) as of November 15, 2026. Exact parameters used in the diagrams are recorded in [summary.json](/experiments/always-on-agents-local-first/summary.json).
+Prepared with AI assistance. References William Hu's [*Building always-on agents*](https://claude.com/resources/articles/building-always-on-agents) (Anthropic, November 13, 2026) alongside [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq) as of November 15, 2026. Diagram figures are recorded in [summary.json](/experiments/always-on-agents-local-first/summary.json).
 
-- **Event Inbox (`internal/events` & `internal/kernel/gatekeeper.go`):** Active events persist in `local/memory/events.json` (`pending` → `leased` → `done`/`dropped`) with completed history in `local/memory/events_archive.jsonl` under ordered advisory `flock` (`local/memory/.events.lock`). Defaults: `15m` per-scope lease TTL, up to `5` retry attempts, up to `25` batched events per same-session turn, and `7`-day deduplication window. Upstream `precheck_cmd` checks run with a `15s` timeout (`0` LLM tokens when `stdout_sha256` is unchanged) and track `ConsecutiveErrors` / `LastError` separately from `zeroTokenSaves`. CLI: `./bin/hq events <enqueue|list|inspect|retry|drop|dispatch|token>`.
-- **Two-class Timers (`internal/timers`):** Stored in `local/memory/timers.json` (`follow_up` one-shot deadlines with `>= 1m` horizon, capped at `50` active; plus recurring `schedule` entries synced with `local/triggers.yaml`). Due timers transition atomically and enqueue into `events.json`. CLI: `./bin/hq timers <set|list|cancel>` and `./bin/hq triggers <list|pause|resume|fire>`.
-- **Memory, `reported` & `progress` (`internal/vault/progress.go`, `internal/outbox/reported.go`, `internal/hooks`):** `SessionStart` orders static files (`AGENTS.md`, `local/USER.md`, `<= 80`-line `local/MEMORY.md`) in Zone 1 ahead of dynamic Zone 2 sections, applying a lean profile for `[Auto]` background sessions. `local/memory/reported.jsonl` retains up to `100` entries over `72h` and injects up to `12` delivered items from the past `48h`. Task handoffs (`./bin/hq progress <save|show|list|archive>`) cap `local/memory/progress/<slug>.md` at `<= 60` lines, paired with `160k`-token compaction watermarks and `11:30 PM` transcript-verified `sleep-consolidate`.
-- **Permissions & Outbox (`internal/sandbox`, `internal/approvals`, `internal/outbox`):** `./bin/hq exec-sandboxed [--net-isolated] -- <cmd>` uses Linux `bwrap` or macOS `sandbox-exec` to mask `~/.ssh` and `local/private/`. Outbound proposals (`24h` TTL, `>= 8`-hex `SHA-256` prefix) bind explicit `CommandArgv []string` under a scrubbed environment and enqueue resumption events into `events.json` on `approve` or `reject --reason` when `--resume-on-decide` is enabled. `./bin/hq outbox eval` verifies `10/10` built-in golden routing cases (`100%` urgent recall, `100%` quiet-hours suppression, `100%` semantic duplicate suppression, `0%` false interrupts), backed by `38` end-to-end isolated sandbox tests (`go test ./internal/e2e`) and `6` pre-push privacy checks.
+- **Event Inbox (`local/memory/events.json`):** `pending` → `leased` → `done`/`dropped` queue guarded by ordered advisory `flock` (`local/memory/.events.lock`), archiving to `events_archive.jsonl`. Defaults: `15m` per-scope lease TTL, up to `5` retries, up to `25` batched events per session turn, and `15s` `0`-token shell `precheck_cmd` checks with separate error tracking. CLI: `./bin/hq events <enqueue|list|inspect|retry|drop|dispatch|token>`.
+- **Timers (`local/memory/timers.json`):** Supports agent-set one-shot `follow_up` deadlines (`>= 1m` horizon, up to `50` active) alongside recurring `schedule` entries from `local/triggers.yaml`, enqueuing into `events.json` when due. CLI: `./bin/hq timers <set|list|cancel>` and `./bin/hq triggers <list|pause|resume|fire>`.
+- **Memory (`local/MEMORY.md`, `reported.jsonl`, `progress/`):** Static-first `SessionStart` ordering for prefix caching plus a lean profile for `[Auto]` background runs; `<= 80`-line `MEMORY.md` index; `reported.jsonl` (`72h` retention, injecting up to `12` delivered alerts from the past `48h`); `<= 60`-line task handoff files via `./bin/hq progress <save|show|list|archive>`; `160k`-token compaction watermarks; and `11:30 PM` transcript-verified `sleep-consolidate`.
+- **Permissions & Outbox (`bwrap` / `sandbox-exec`, `hq propose`, `hq outbox eval`):** `./bin/hq exec-sandboxed [--net-isolated] -- <cmd>` masks `~/.ssh` and `local/private/`. Proposals (`24h` TTL, `>= 8`-hex `SHA-256` prefix) bind explicit `CommandArgv` arrays under a scrubbed env and resume sleeping sessions via `events.json` on `approve` / `reject --reason`. `./bin/hq outbox eval` verifies `10/10` golden routing cases (`100%` urgent recall, `100%` quiet-hours hold, `100%` semantic dedup, `0%` false interrupts), backed by `38` end-to-end sandbox workflow tests (`go test ./internal/e2e`).
 
 </details>
