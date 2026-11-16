@@ -20,6 +20,59 @@
     "end_to_end_sandbox_workflows": 38,
     "privacy_invariants": 6
   },
+  "live_workspace_telemetry": {
+    "conversations_analyzed": 186,
+    "total_turns": 1346,
+    "total_steps": 31296,
+    "gross_tokens": 1507060386,
+    "cache_read_tokens": 1377191631,
+    "fresh_input_tokens": 119935963,
+    "output_tokens": 9932792,
+    "overall_cache_hit_ratio": 0.92,
+    "by_role": {
+      "task_threads": {
+        "sessions": 33,
+        "steps": 13631,
+        "gross_tokens": 769113030,
+        "cache_hit_ratio": 0.915,
+        "share_of_quota_pct": 75.63
+      },
+      "delegated_subagents": {
+        "sessions": 130,
+        "steps": 14484,
+        "gross_tokens": 549798484,
+        "cache_hit_ratio": 0.945,
+        "share_of_quota_pct": 19.79
+      },
+      "front_desk": {
+        "sessions": 1,
+        "turns": 586,
+        "steps": 2830,
+        "gross_tokens": 181414523,
+        "cache_hit_ratio": 0.866,
+        "share_of_quota_pct": 4.17
+      },
+      "always_on_auto_runs": {
+        "sessions": 22,
+        "steps": 351,
+        "gross_tokens": 6734349,
+        "fresh_input_tokens": 982905,
+        "avg_fresh_input_per_run": 44678,
+        "cache_hit_ratio": 0.853,
+        "share_of_quota_pct": 0.41
+      }
+    },
+    "proactive_funnel": {
+      "zero_token_precheck_skips": 23,
+      "events_enqueued": 59,
+      "events_completed_cleanly": 58,
+      "events_superseded_dropped": 1,
+      "events_lost_on_crash": 0,
+      "auto_runs_spawned": 22,
+      "batch_compression_ratio": 2.68,
+      "human_approval_interventions": 47
+    }
+  },
   "primitives_metrics": {
     "event_inbox": {
       "active_store": "local/memory/events.json",

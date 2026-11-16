@@ -9,7 +9,9 @@ const data = JSON.parse(
 if (
   data.local_runtime.external_go_dependencies !== 0 ||
   data.local_runtime.end_to_end_sandbox_workflows !== 38 ||
-  data.primitives_metrics.outbox.eval_passed_cases !== 10
+  data.primitives_metrics.outbox.eval_passed_cases !== 10 ||
+  data.live_workspace_telemetry.conversations_analyzed !== 186 ||
+  data.live_workspace_telemetry.by_role.always_on_auto_runs.share_of_quota_pct !== 0.41
 ) {
   throw new Error('Summary JSON invariants do not match expected diagram values');
 }
@@ -453,6 +455,232 @@ function permissionsAndOutbox(lang) {
   );
 }
 
+// Diagram 4: Real-World Telemetry Graph Across 1.51B Tokens (./bin/hq obs)
+function telemetryGraph(lang) {
+  const zh = lang === 'zh';
+  const title = zh
+    ? '真实账单说话：15.1 亿 Token 实测中，全天候后台任务仅占 0.41% 配额'
+    : 'Real Numbers Across 1.51B Tokens: Always-On Runs Used Just 0.41% of Quota';
+  let out = text(28, 44, title, zh ? 19.5 : 17.8, ink, 700);
+  out += text(
+    28,
+    70,
+    zh
+      ? '通过 ./bin/hq obs 统计本机 186 段真实会话（31,296 步，全局前缀缓存命中率 92.0%）'
+      : 'Measured via ./bin/hq obs across 186 live sessions (31,296 steps · 92.0% overall prefix-cache hit)',
+    zh ? 13.8 : 13.2,
+    muted
+  );
+
+  // Top Card: Horizontal Bar Chart — Share of Workspace Quota by Session Role (y=90..356)
+  out += rect(26, 90, 668, 266, '#ffffff', 14, `stroke="${slateStroke}" stroke-width="1.8"`);
+  out += text(
+    44,
+    118,
+    zh
+      ? 'A. 配额到底花哪儿了？（按会话角色统计配额占比与前缀缓存命中率）'
+      : 'A. Where Does Quota Actually Go? (Share of Workspace Quota & Cache Hit Rate)',
+    14,
+    ink,
+    700
+  );
+
+  // X-axis subtle gridlines (0%, 25%, 50%, 75%) starting at x=212, scale: 80% = 304px (3.8px per 1%)
+  const barX = 214;
+  [0, 25, 50, 75].forEach(pct => {
+    const gx = barX + Math.round(pct * 3.8);
+    out += line(gx, 132, gx, 326, '#e2e8f0', 1, 'stroke-dasharray="3 3"');
+    out += text(gx, 344, `${pct}%`, 10.5, muted, 500, 'text-anchor="middle"');
+  });
+
+  const bars = zh
+    ? [
+        {
+          label: '深度任务会话',
+          sub: '33 个独立分支 (13,631 步)',
+          pct: 75.63,
+          fill: purple,
+          stat: '75.6% · 7.69 亿总 Token（91.5% 缓存）',
+          statCol: ink
+        },
+        {
+          label: '受托后台子代理',
+          sub: '130 个并行小工 (14,484 步)',
+          pct: 19.79,
+          fill: teal,
+          stat: '19.8% · 5.50 亿总 Token（94.5% 缓存）',
+          statCol: teal
+        },
+        {
+          label: '[HQ] 前台总控',
+          sub: '1 个置顶主窗口 (586 轮)',
+          pct: 4.17,
+          fill: '#64748b',
+          stat: '4.2% · 1.81 亿总 Token（86.6% 缓存）',
+          statCol: muted
+        },
+        {
+          label: '全天候 [Auto] 巡检',
+          sub: '22 次自动唤醒 (351 步)',
+          pct: 0.41,
+          fill: amber,
+          stat: '仅 0.41%！共 673 万（均值 ~45k 新输入/次）',
+          statCol: amber,
+          highlight: true
+        }
+      ]
+    : [
+        {
+          label: 'Deep Task Threads',
+          sub: '33 isolated threads (13,631 steps)',
+          pct: 75.63,
+          fill: purple,
+          stat: '75.6% · 769.1M gross (91.5% cache)',
+          statCol: ink
+        },
+        {
+          label: 'Delegated Subagents',
+          sub: '130 workers (14,484 steps)',
+          pct: 19.79,
+          fill: teal,
+          stat: '19.8% · 549.8M gross (94.5% cache)',
+          statCol: teal
+        },
+        {
+          label: '[HQ] Front Desk',
+          sub: '1 pinned chat (586 turns)',
+          pct: 4.17,
+          fill: '#64748b',
+          stat: '4.2% · 181.4M gross (86.6% cache)',
+          statCol: muted
+        },
+        {
+          label: 'Always-On [Auto]',
+          sub: '22 unattended runs (351 steps)',
+          pct: 0.41,
+          fill: amber,
+          stat: 'Just 0.41%! · 6.7M gross (~45k fresh/run)',
+          statCol: amber,
+          highlight: true
+        }
+      ];
+
+  bars.forEach((b, idx) => {
+    const ry = 138 + idx * 48;
+    if (b.highlight) {
+      out += rect(36, ry - 4, 646, 42, amberBg, 8, `stroke="${amberStroke}" stroke-width="1.4"`);
+    }
+    out += text(44, ry + 13, b.label, 12.2, b.highlight ? amber : ink, 700);
+    out += text(44, ry + 29, b.sub, 10.6, muted, 500);
+
+    const bw = Math.max(5, Math.round(b.pct * 3.8));
+    out += rect(barX, ry + 4, bw, 24, b.fill, 5);
+
+    const labelX = barX + bw + 10;
+    if (b.pct > 55) {
+      // Put percentage inside the wide bar and token details neatly inside/above or compactly right
+      out += text(barX + 12, ry + 21, zh ? '75.6% 配额（7.69 亿总 Token · 91.5% 缓存命中）' : '75.6% quota (769.1M gross · 91.5% cache)', 11.4, '#ffffff', 700);
+    } else {
+      out += text(labelX, ry + 21, b.stat, 11.5, b.statCol, b.highlight ? 700 : 600);
+    }
+  });
+
+  // Bottom Card: 3-Stage Proactive Funnel Explaining the 0.41% Footprint (y=370..568)
+  out += rect(26, 370, 668, 198, '#ffffff', 14, `stroke="${tealStroke}" stroke-width="1.8"`);
+  out += text(
+    44,
+    398,
+    zh
+      ? 'B. 为什么 24 小时挂着几乎不费钱？三层漏斗把无效唤醒挡在门外'
+      : 'B. Why Leaving It On Costs Almost Nothing: The 3-Stage Wakeup Funnel',
+    14,
+    teal,
+    700
+  );
+
+  const funnel = zh
+    ? [
+        [
+          '第 1 关：外壳哈希预检',
+          '23 次无变化轮询',
+          '0 Token 直接跳过',
+          '未变时不拉起任何模型会话',
+          purpleBg,
+          purpleStroke,
+          purple
+        ],
+        [
+          '第 2 关：事件队列合批',
+          '59 条真实触发入队',
+          '合并为 22 次运行',
+          '压缩 2.7 倍唤醒，崩溃 0 丢件',
+          tealBg,
+          tealStroke,
+          teal
+        ],
+        [
+          '第 3 关：审批与防吵闹',
+          '47 次人工哈希拍板',
+          '10/10 评测零误报',
+          '9 次拒绝自动回流原会话改稿',
+          amberBg,
+          amberStroke,
+          amber
+        ]
+      ]
+    : [
+        [
+          'Stage 1: Shell Prechecks',
+          '23 unchanged polls',
+          '0 LLM Tokens',
+          'Stopped at 15s hash check',
+          purpleBg,
+          purpleStroke,
+          purple
+        ],
+        [
+          'Stage 2: Inbox Batching',
+          '59 real events queued',
+          '-> 22 [Auto] runs',
+          '2.7x fewer wakeups · 0 lost',
+          tealBg,
+          tealStroke,
+          teal
+        ],
+        [
+          'Stage 3: Quiet Outbox',
+          '47 SHA-256 decisions',
+          '0% False Pings',
+          '9 rejections looped back live',
+          amberBg,
+          amberStroke,
+          amber
+        ]
+      ];
+
+  funnel.forEach(([f1, f2, fBig, f4, bg, st, col], idx) => {
+    const fx = 42 + idx * 218;
+    out += rect(fx, 414, 198, 136, bg, 10, `stroke="${st}" stroke-width="1.5"`);
+    out += text(fx + 99, 438, f1, 12.2, col, 700, 'text-anchor="middle"');
+    out += text(fx + 99, 460, f2, 11.4, ink, 600, 'text-anchor="middle"');
+    out += text(fx + 99, 496, fBig, zh ? 20 : 21, col, 700, 'text-anchor="middle"');
+    out += text(fx + 99, 526, f4, 10.9, muted, 500, 'text-anchor="middle"');
+    if (idx < 2) {
+      out += line(fx + 200, 482, fx + 216, 482, '#64748b', 2.2, 'marker-end="url(#arr)"');
+    }
+  });
+
+  return svg(
+    720,
+    586,
+    title,
+    zh
+      ? '通过 ./bin/hq obs 统计 186 段真实会话（15.1 亿总 Token）：深度任务占 75.6% 配额，子代理占 19.8%（94.5% 缓存命中），前台占 4.2%，而 22 次全天候自动后台运行仅占 0.41% 配额（59 条事件合并压缩 2.7 倍，23 次无变化轮询 0 Token 跳过）。'
+      : 'Empirical chart from ./bin/hq obs across 186 sessions (1.51B gross tokens): deep task threads used 75.6% of quota, subagents 19.8% (94.5% cache hit), Front Desk 4.2%, and all 22 unattended [Auto] always-on runs combined used just 0.41% of quota.',
+    out
+  );
+}
+
 // Cover Card (1200x630)
 function cover(lang) {
   const zh = lang === 'zh';
@@ -492,12 +720,12 @@ function cover(lang) {
   out += text(92, 470, zh ? '本地文件队列 + Agent 自设闹钟' : 'Local event queue + self-set timers', 16, muted);
 
   out += text(456, 330, zh ? '省缓存且不重复唠叨' : 'Smart Memory, No Nagging', 21, muted, 600);
-  out += text(456, 410, zh ? '防重与进度卡' : 'Zero Repeat', zh ? 38 : 38, teal, 700);
-  out += text(456, 470, zh ? '记住说过的话 + 跨天接力不丢上下文' : 'Remembers past alerts & task handoffs', 15.5, muted);
+  out += text(456, 410, zh ? '防重与改稿闭环' : 'Zero Repeat', zh ? 36 : 38, teal, 700);
+  out += text(456, 470, zh ? '记住说过的话 + 拒绝意见回流重拟' : 'Anti-repeat log + round-trip approvals', 15.5, muted);
 
-  out += text(820, 330, zh ? '点下拒绝也能自动改稿' : 'Safe & Quiet by Default', 21, muted, 600);
-  out += text(820, 410, '10/10 Eval', 40, amber, 700);
-  out += text(820, 470, zh ? '系统沙箱护私钥 + 审批回流唤醒' : 'OS key masking & round-trip approvals', 15.5, muted);
+  out += text(820, 330, zh ? '15.1 亿真实 Token 实测' : '1.51B-Token Live Audit', 21, muted, 600);
+  out += text(820, 410, zh ? '仅占 0.41%' : '0.41% Quota', zh ? 38 : 38, amber, 700);
+  out += text(820, 470, zh ? '全天候后台巡检总消耗占比 (hq obs)' : 'Total background auto-run spend', 15.5, muted);
 
   out += text(
     64,
@@ -517,8 +745,8 @@ function cover(lang) {
       ? '真正好用的全天候 Agent，99% 的时间都在睡觉：把 Anthropic 的五大原语搬进你自己的电脑'
       : 'Your Always-On Agent Should Sleep 99% of the Time: Building Anthropic’s 5 Primitives Locally',
     zh
-      ? '无需折腾云端数据库：用零依赖 Go 小工具 agy-hq 在个人电脑上落地事件队列、自设闹钟、防重记忆、审批续跑与静默发件箱。'
-      : 'Skip the cloud database stack: how agy-hq runs event queues, follow-up timers, anti-repeat memory, round-trip approvals, and a quiet outbox locally.',
+      ? '15.1 亿真实 Token 实测全天候后台仅占 0.41% 配额：用零依赖 Go 工具 agy-hq 在本地落地事件队列、自设闹钟、防重记忆与审批闭环。'
+      : '1.51B real tokens audited (0.41% background spend): how agy-hq runs event queues, follow-up timers, anti-repeat memory, and round-trip approvals locally.',
     out,
     '#f4f0e8'
   );
@@ -531,7 +759,8 @@ for (const lang of ['en', 'zh']) {
   fs.writeFileSync(`public/diagrams/always-on-cycle-${lang}.svg`, cycleComparison(lang));
   fs.writeFileSync(`public/diagrams/always-on-memory-prefix-${lang}.svg`, memoryPrefix(lang));
   fs.writeFileSync(`public/diagrams/always-on-permissions-outbox-${lang}.svg`, permissionsAndOutbox(lang));
+  fs.writeFileSync(`public/diagrams/always-on-telemetry-${lang}.svg`, telemetryGraph(lang));
   fs.writeFileSync(`public/images/always-on-agents-local-first-${lang}.svg`, cover(lang));
 }
 
-console.log('Generated six bilingual always-on-agents diagrams and two share-cover SVGs.');
+console.log('Generated eight bilingual always-on-agents diagrams and two share-cover SVGs.');

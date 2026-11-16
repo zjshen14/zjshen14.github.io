@@ -1,9 +1,9 @@
 ---
 title: "Your 'Always-On' Agent Should Sleep 99% of the Time: Building Anthropic’s 5 Primitives Locally"
 seoTitle: "Always-On Agents Without a Cloud Stack: Anthropic’s 5 Primitives in agy-hq"
-description: "Anthropic just published a great blueprint on building always-on agents. Here is what happens when you build those same five primitives—event queues, self-set timers, anti-repeat memory, round-trip approvals, and a quiet outbox—on a local machine with agy-hq."
+description: "Anthropic just published a great blueprint on building always-on agents. Here is what happens when you build those five primitives locally in agy-hq—and why background runs used just 0.41% of quota across 1.51B real tokens."
 ogImage: "/images/always-on-agents-local-first-en.png"
-ogImageAlt: "Your Always-On Agent Should Sleep 99% of the Time: 0-token polls, anti-repeat memory, and safe round-trip approvals built locally in github.com/zjshen14/agy-hq."
+ogImageAlt: "Your Always-On Agent Should Sleep 99% of the Time: 0-token polls, anti-repeat memory, and 0.41% background quota across 1.51B real tokens in github.com/zjshen14/agy-hq."
 pubDate: 2026-11-15
 tags: ["ai", "agent", "architecture", "antigravity", "golang", "systems", "engineering", "productivity"]
 draft: false
@@ -85,6 +85,22 @@ Following Anthropic's **Deferred Tool Call** and **Outbox** patterns made the wh
 - **Round-trip `SHA-256` phone approvals:** Outbound commands lock an explicit argument list (no `$VAR` shell-expansion surprises) to a `SHA-256` hash and pause at `0` compute. When you tap **Approve**—or **Reject** with *"Change it to Thursday at 2pm"*—your choice drops an event right back into `events.json`, waking that sleeping chat up to revise the draft or log a follow-up reminder automatically.
 - **Start quiet, and regression-test your Outbox:** Most background checks should say nothing at all. Everything else gets sorted into four buckets: true `interrupt` alerts (held automatically during Quiet Hours unless critical), a single `7:30 AM` morning rollup, a low-priority ideas list, or a silent log. We even added a 10-case sanity suite (`./bin/hq outbox eval`) that runs in milliseconds to verify `0%` false interrupts and `100%` duplicate suppression whenever we tweak notification rules.
 
+## Does leaving it on 24/7 eat your quota? Real numbers across 1.51B tokens
+
+Whenever people hear "always-on personal agent," their first instinct is understandable: *won't background polling quietly drain my quota while I sleep?*
+
+Because `agy-hq` includes a zero-token log parser (`./bin/hq obs`), I pulled the actual numbers across my live workspace—**186 real sessions, 31,296 model steps, and 1.51 billion gross tokens** (`92.0%` overall prefix-cache hit rate):
+
+![Empirical chart from ./bin/hq obs across 186 sessions (1.51B gross tokens): deep task threads used 75.6% of quota, subagents 19.8% (94.5% cache hit), Front Desk 4.2%, and all 22 unattended [Auto] always-on runs combined used just 0.41% of quota.](/diagrams/always-on-telemetry-en.svg)
+
+*Measured across 1.51B real tokens: `99.6%` of quota went into real interactive tasks, subagents, and Front Desk chats—leaving `agy-hq` running in the background used just `0.41%`.*
+
+Three numbers tell the whole story:
+
+- **Background `[Auto]` runs used just `0.41%` of total quota:** Out of `1.51B` gross tokens across the workspace, all `22` unattended background runs combined accounted for only `6.7M` gross tokens (~`45k` fresh input tokens per run)—while `75.6%` went to deep coding/research threads and `19.8%` went to delegated subagents (`94.5%` cache hit).
+- **`0`-token prechecks + inbox batching cut out wasted wakeups:** `23` unchanged polls stopped right at the `15`-second shell hash check for `0` LLM tokens, and `59` real incoming events coalesced cleanly into those `22` background runs (`2.7×` fewer wakeups, `0` dropped events).
+- **Round-trip approvals actually get used:** Out of `47` hash-locked outbound prompts, `9` rejections looped feedback right back into the queue to redraft automatically instead of hitting a dead end.
+
 ## Two honest trade-offs of skipping the cloud
 
 Running all five primitives on your own hardware feels wonderfully snappy and private, with two obvious physical realities:
@@ -117,5 +133,6 @@ Prepared with AI assistance. References William Hu's [*Building always-on agents
 - **Timers (`local/memory/timers.json`):** Supports agent-set one-shot `follow_up` deadlines (`>= 1m` horizon, up to `50` active) alongside recurring `schedule` entries from `local/triggers.yaml`, enqueuing into `events.json` when due. CLI: `./bin/hq timers <set|list|cancel>` and `./bin/hq triggers <list|pause|resume|fire>`.
 - **Memory (`local/MEMORY.md`, `reported.jsonl`, `progress/`):** Static-first `SessionStart` ordering for prefix caching plus a lean profile for `[Auto]` background runs; `<= 80`-line `MEMORY.md` index; `reported.jsonl` (`72h` retention, injecting up to `12` delivered alerts from the past `48h`); `<= 60`-line task handoff files via `./bin/hq progress <save|show|list|archive>`; `160k`-token compaction watermarks; and `11:30 PM` transcript-verified `sleep-consolidate`.
 - **Permissions & Outbox (`bwrap` / `sandbox-exec`, `hq propose`, `hq outbox eval`):** `./bin/hq exec-sandboxed [--net-isolated] -- <cmd>` masks `~/.ssh` and `local/private/`. Proposals (`24h` TTL, `>= 8`-hex `SHA-256` prefix) bind explicit `CommandArgv` arrays under a scrubbed env and resume sleeping sessions via `events.json` on `approve` / `reject --reason`. `./bin/hq outbox eval` verifies `10/10` golden routing cases (`100%` urgent recall, `100%` quiet-hours hold, `100%` semantic dedup, `0%` false interrupts), backed by `38` end-to-end sandbox workflow tests (`go test ./internal/e2e`).
+- **Live Workspace Telemetry (`./bin/hq obs tokens -since=all -by=kind`):** Across `186` conversations (`1,346` turns, `31,296` steps; `1,507,060,386` gross tokens = `1,377,191,631` `cache_read_tokens` + `119,935,963` `input_tokens` + `9,932,792` `output_tokens`; `92.0%` overall cache hit), quota share split into `75.6%` deep task threads (`33` threads, `91.5%` cache), `19.8%` delegated subagents (`130` workers, `94.5%` cache), `4.2%` `[HQ] Front Desk` (`586` turns, `86.6%` cache), and `0.41%` `[Auto]` background runs (`22` runs from `59` queued Inbox events, `6,734,349` gross / `982,905` fresh input, `23` `0`-token shell precheck skips, `47` outbound human approval decisions).
 
 </details>
