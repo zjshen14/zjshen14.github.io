@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc"><title id="title">不装向量库，如何做好 Agent 记忆？四层本地实践与五大流派的共识和取舍</title><desc id="desc">拆解 Anthropic、OpenAI、xAI、Meta、Google 的 Agent 记忆思路，以及本地开源 agy-hq 的共识与取舍。</desc><defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#14746a"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5b46b2"/>
+    </marker>
+    <marker id="arr-coral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#b84a39"/>
+    </marker>
+  </defs><rect width="1200" height="630" fill="#f4f0e8" rx="16"/><g font-family="Noto Sans CJK SC, Noto Sans, system-ui, -apple-system, sans-serif"><rect x="64" y="56" width="322" height="42" rx="21" fill="#eaf6f3" stroke="#b5dfd8" stroke-width="1.5"/><text x="84" y="83" font-size="14.5" fill="#14746a" font-weight="700" >AGY-HQ 实践笔记 · 四层本地 Agent 记忆</text><text x="64" y="162" font-size="46" fill="#1e293b" font-weight="700" >不装向量库，如何做好 Agent 记忆？</text><text x="64" y="220" font-size="42" fill="#1e293b" font-weight="700" >四层本地实践与五大流派的共识和取舍</text><rect x="64" y="276" width="344" height="246" rx="20" fill="#ffffff" stroke="#cbbef5" stroke-width="2"/><rect x="428" y="276" width="344" height="246" rx="20" fill="#ffffff" stroke="#b5dfd8" stroke-width="2"/><rect x="792" y="276" width="344" height="246" rx="20" fill="#ffffff" stroke="#f3d39c" stroke-width="2"/><text x="92" y="330" font-size="21" fill="#52606d" font-weight="600" >按角色隔离、不串味</text><text x="92" y="408" font-size="38" fill="#5b46b2" font-weight="700" >总管 vs 专员</text><text x="92" y="468" font-size="15.5" fill="#52606d" font-weight="400" >主聊看全局，子代理只载本仓剧本</text><text x="456" y="330" font-size="21" fill="#52606d" font-weight="600" >人快机慢、先核再记</text><text x="456" y="408" font-size="36" fill="#14746a" font-weight="700" >0 秒生效 + 核验</text><text x="456" y="468" font-size="15.5" fill="#52606d" font-weight="400" >人类口述秒生效，夜间核对原始日志</text><text x="820" y="330" font-size="21" fill="#52606d" font-weight="600" >纯文本透明可控</text><text x="820" y="408" font-size="38" fill="#9c5700" font-weight="700" >Wiki + BM25</text><text x="820" y="468" font-size="15.5" fill="#52606d" font-weight="400" >&lt;15ms 纯 Go 检索 + 污点锁 + 真遗忘</text><text x="64" y="584" font-size="20.5" fill="#1e293b" font-weight="600" >对照 Anthropic · OpenAI · xAI · Meta · Google · 开源 → github.com/zjshen14/agy-hq</text></g></svg>
