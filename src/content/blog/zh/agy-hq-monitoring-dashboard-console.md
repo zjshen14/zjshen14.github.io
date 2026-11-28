@@ -1,153 +1,156 @@
 ---
 title: "HQ Console Live 全解：个人多智能体系统的五大监控视图与 639 次会话遥测校准"
 seoTitle: "HQ Console Live：个人 Agent 系统 5 视图监控仪表盘"
-description: "先带看 agy-hq 控制台究竟在监控什么（Needs Me / Work / Memory / Tokens / Ops 五大板块实图拆解），再深挖零构建 5 秒轮询架构与 639 次会话遥测纠偏。"
+description: "先带看 agy-hq 控制台究竟在监控什么（Needs Me / Work / Memory / Tokens / Ops 五大板块实图拆解），再深挖不打断阅读的 5 秒轮询与 639 次会话遥测纠偏。"
 ogImage: "/images/agy-hq-monitoring-dashboard-console-zh.png"
-ogImageAlt: "HQ Console Live 全解：五大系统监控视图（Needs Me / Work / Memory / Tokens / Ops）与纯 Go 639 次会话遥测校准实战。"
+ogImageAlt: "HQ Console Live 全解：五大系统监控视图（Needs Me / Work / Memory / Tokens / Ops）与 639 次会话遥测校准实战。"
 pubDate: 2026-11-27T11:00:00Z
 tags: ["ai", "agent", "observability", "monitoring", "telemetry", "golang", "architecture", "engineering"]
 draft: false
 ---
 
-一旦个人 Agent 运行时跨出“单线程聊胜于无”的阶段，开始异步派发子智能体、挂载隔离 Git worktree（工作树）、把高风险外发操作挡在 SHA-256 审批门外，并让夜间后台守护进程定时做记忆蒸馏——**整套系统的可观测性（Observability）很快就会成为最大瓶颈。**
+一旦个人 Agent 不再只是一个聊天窗口，开始异步派发子智能体、挂载隔离的 Git worktree（工作树）、把高风险外发拦在 SHA-256 审批门外，并让后台定时任务默默运行——**对整个系统的可观测性（Observability）立刻就成了瓶颈。**
 
-没有一块统一的监控仪表盘，连回答最基本的运行状态都要翻半天终端里的 JSON 账本：
-- *此时此刻，有哪些命令、邮件或 PR 合并被安全门卡住、正等着我点同意？*
-- *哪些隔离目录里还有子智能体正在改代码、谁此刻处于 `dirty` 未提交状态？*
-- *常驻主控会话距离 `MEMORY.md` 上限或前缀缓存失效警戒线还有多远？*
-- *昨天 Token 消耗为什么突然飙升，后台定时守护进程和老对话定时任务有没有掉线或过期？*
+没有一块统一的监控仪表盘，连回答最基本的日常状态都要在终端里翻半天 JSON 文件：
+- *此时此刻，有哪些命令、邮件或 PR 合并被安全门卡住、正等着我批准？*
+- *哪些隔离目录里还有子智能体正在改代码、谁此刻还处于 `dirty` 未提交状态？*
+- *常驻主控会话距离 `MEMORY.md` 上限或提示词缓存失效还有多远？*
+- *昨天的花费为什么突然飙升，后台定时任务有没有悄悄过期掉线？*
 
-在零依赖纯 Go 个人助理引擎 **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** 中 *（双端投放与离线静态文件 `hq_console_live.html` 保留 `_live` 命名的历史原因及通道细节，见[《第一篇：Sidecar 插件与 HTML 工件》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)）*，**`HQ Console Live`**（`./bin/hq webui`）就是为了把整个系统运转中的所有核心部件集中呈现在眼前的**全局监控仪表盘**。
+在零依赖纯 Go 引擎 **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** 里，**`HQ Console Live`**（`./bin/hq webui`）就是为了回答这几个问题而生的**全局监控中心**，把运行中的每个关键组件一次性铺到眼前。*（[《第一篇》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)专门讲了这张面板如何同时投放到桌面与手机端。）*
 
-下面我们按最清晰的顺序拆解：**先逐页导览这块监控仪表盘本身——用 `--demo` 实机截图讲透五大视图各自在监控系统的哪些关键状态；然后再深入剖析背后是如何用零构建 Go 架构与 `639` 次历史会话（`2.93B` 总 Token）审计校准搭出来的。**
+先用 `--demo` 实机截图逐页看五个视图各管什么，再讲背后如何做到 5 秒无感刷新，以及对着 **`639` 次真实会话（`2.93B` 总 Token）**揪出的四个统计 Bug。
 
 ---
 
-## 上篇：五大监控视图全景导览（仪表盘到底在监控什么？）
+## 导览：五个页签，回答五个问题
 
-为了不把运维日志糊成一锅无重点的信息瀑布，`HQ Console Live` 在顶部共用一套 4 卡系统总览带（`Action Required` 待人工处理、`Active Work` 活跃任务工作树、`Today Uncached · Cache Hit` 当日未缓存消耗与命中率、`Today Est. Cost · Cache Saved` 预估费用与缓存节省费用）之下，把监控面明确切成五个正交平面：
+为了不把运维日志糊成一锅无重点的信息瀑布，控制台顶部共用一条 4 卡系统总览带（待处理事项、活跃工作、当日未缓存 Token 与缓存命中率、预估费用与节省额度），下面按职责切分成五个页签，**一页只回答一个问题**：
 
-1. **`Needs Me`** —— 人机协同审批、异常升级与阻塞目标 *(什么卡在等你)*；
-2. **`Work`** —— 活跃线程、Git worktree 写入锁、领域巡检卡与沙箱空间 *(当前正运行什么)*；
-3. **`Memory`** —— 根索引限额、事实生命周期、主题实体树与隐私边界 *(什么常驻记忆)*；
-4. **`Tokens`** —— 上下文水压、冷唤醒线、模型分布与去重消耗树 *(算力花在哪儿)*；
-5. **`Ops`** —— 自动派发日配额、核心守护进程、过期聊天 Cron 与回合流水 *(后台是否健康)*。
+| 页签 | 它专门回答的问题 |
+|---|---|
+| **`Needs Me`** | 现在有什么事必须等**我**拍板？ |
+| **`Work`** | 此刻有哪些任务在跑、各自占了哪块目录？ |
+| **`Memory`** | Agent 记住了什么，根索引快装满了吗？ |
+| **`Tokens`** | 这轮到底花了多少成本，浪费出在哪里？ |
+| **`Ops`** | 后台自动化任务与守护进程还健康吗？ |
 
-### 1. `Needs Me` — 人机协同审批闸口与待裁决队列
+### 1. `Needs Me` — 人机审批闸口与待裁决队列
 
-打开仪表盘的第一默认页签，只聚焦一个核心问题：***现在究竟有哪些事必须人类本人拍板才能继续？***
+打开控制台的默认首页，先把人类最紧迫的注意力入口摆出来：
 
 ![HQ Console Needs Me 页签实拍图（基于独立隔离的 --demo 环境）：展示顶部 KPI 四连卡、带 SHA-256 哈希核验和 Approve/Reject 按钮的 ACME Q3 审批卡片、高优推荐决策卡、Q4 Edge Proxy Cutover 多日目标追踪卡，以及排期中的 Ideas 待办池。](/images/screenshots/console-needs-me.png)
 
-*Tab 1（`Needs Me`）：人类注意力唯一入口——严格分离密码学高危审批、紧急分岔抉择、回复 SLA 追踪与低干扰建议。*
+*Tab 1（`Needs Me`）：人类注意力入口——隔离密码学审批、紧急决策、长期目标追踪与低干扰建议。*
 
-在这里，所有需要人为介入的系统事件被清晰分进四组卡片：
-- **Pending Approvals（SHA-256 外发审批队列）：** 所有高影响 CLI 或连接器写入操作经 `hq propose` 暂存后，都在此处展示完整语义摘要、精确 shell 命令与校验哈希前缀（如 `sha256:e951958440e4`），确保你在点下 `Approve` 时与底层最终执行的字节完全一致，杜绝中途篡改风险。
-- **Urgent Decisions（高优升级裁决卡）：** 后台自动化遇到严重分岔时推送的中断卡片，直接把系统最推荐分支高亮为首选项（例如派发 50% 灰度排查子智能体 vs. 保持现状）。
-- **Active Goals & Waiting-On SLA：** 跟踪跨天工程或生活目标，并对外部联系人超时未回复的阻塞节点（逾期的人或 PR）高亮追踪。
-- **Ideas Backlog：** 接收低紧急度的顺手优化建议（支持 `Promote`、`Snooze` 或 `Dismiss`），避免细碎杂念打断正在进行的深度编码。
+- **Pending Approvals：** 每次高风险 CLI 操作经 `hq propose` 暂存后，都在这列出可读摘要、精确 shell 命令和 **`sha256` 校验摘要**。核验哈希保证**你点的同意与最终落盘执行的命令一字节不差**，不会出现点击到执行之间的偷偷掉包。
+- **Urgent Decisions：** 后台任务遇到阻塞升级时弹出裁决卡片，推荐分支直接高亮在前（例如派发 50% 灰度排查 vs. 先按兵不动）。
+- **Active Goals & Overdue Replies：** 追踪跨天项目目标（如 `q4-edge-cutover`），并自动揪出长期未收到回复的卡点（超时的人或 PR）。
+- **Ideas Backlog：** 接住低紧急度的优化灵感（`Promote`、`Snooze`、`Dismiss`），不让碎念打断正常写代码。
 
-### 2. `Work` — 实时任务线程、工作树锁与活跃空间
+### 2. `Work` — 活跃线程、Git 工作树与两类“Space”
 
-拍完审批，第二个页签 `Work` 展示此刻正在并发推进的全部执行实体与隔离环境：
+审批清空后，切到 `Work` 查看所有并行跑着的任务与代码仓库状态：
 
 ![HQ Console Work 页签截图：显示 Live Task Board 上并行运行的主任务会话与受管顶层子智能体、带 dirty/clean 状态标和写入锁标识的 Active Workspaces Git 工作树、显示 2/3 milestones 的 Active Console Spaces 卡片以及 Sandboxed Living Space 启动卡。](/images/screenshots/console-work.png)
 
-*Tab 2（`Work`）：全局视角看清活跃对话线程、Git worktree 排他写锁、领域巡检卡片（`2/3 milestones`）与沙箱微应用入口。*
+*Tab 2（`Work`）：全局视角看清活跃对话、Git worktree 排他写锁、领域巡检卡（`2/3 milestones`）与沙箱入口。*
 
-- **Live Task Board：** 汇总受管多轮 Task 会话以及挂载在协调器下的顶层可跟踪子智能体（过滤掉噪点型的嵌套临时辅助调用），一眼看清各自的模型、会话链接、未缓存用量、缓存命中率及**最近一轮进展摘要**，并支持原地点击 `Complete` 或 `Archive`。
-- **Active Workspaces（`core/git-worktree` 工作树账本）：** 以只读防误操作的方式实时巡检每棵 Git worktree：哪棵分支还是 `clean`、哪棵已经处于 `dirty` 未提交状态、当前由哪个 Task 持有排他写入锁（`🔒`），并直接透出关联 PR 与最新刷新时间，彻底告别智能体互踩目录。
-- **Active Console Spaces & Living Spaces：** 将定时巡检领域动态的高亮卡（如每周工作日自动汇集 `dirty` 分支与目标 `2/3 milestones` 进度的 `Active Engineering Pulse`），和通过 `Open Sandboxed Space ↗` 打开的独立交互式 **Living Spaces**（详见[《第三篇：Living Spaces》](/zh/blog/living-spaces-zero-token-micro-apps/)）清晰关联呈现。
+- **Live Task Board：** 汇总受管多轮对话与核心派发子智能体（过滤掉噪点型的辅助小调用），直观列出模型、会话跳转、未缓存用量、缓存命中率与最近一轮摘要，并支持原地 `Complete` / `Archive`。
+- **Active Workspaces（`core/git-worktree`）：** 以只读安全的方式显示每棵 Git worktree 的分支状态（`clean` / `dirty`）、写入锁持有人（`🔒`）及关联 PR，杜绝两个 Agent 撞进同一个目录改乱代码。
+- **两种 “Spaces” 的区别：** **Console Spaces** 是按时间窗口出现的小状态摘要卡（例如工作日 `10:00–18:00` 现身的 `Active Engineering Pulse`，帮你盯着脏分支和 `2/3 milestones` 进度）；而 **Living Spaces** 则是点击 `Open Sandboxed Space ↗` 在独立沙箱里打开的完整可交互微应用（详见[《第三篇》](/zh/blog/living-spaces-zero-token-micro-apps/)）。
 
-### 3. `Memory` — 记忆膨胀上限监控与隐私红线护栏
+### 3. `Memory` — 索引限额与 `private/` 不进网页的隔离红线
 
-长期运行 Agent 最隐蔽的两类退化，要么是常驻根索引 `MEMORY.md` 越写越肿，把正常推理窗口挤垮；要么是个人高度敏感字段顺着普通日志流进浏览器的 HTML DOM。`Memory` 视图正是为此设立的**容量与红线双保险面板**：
+长期记忆常见两种坏法：常驻根索引 `MEMORY.md` 越写越胖把窗口挤爆，或是私人档案误泄入网页前端：
 
 ![HQ Console Memory 页签完整截图：显示 MEMORY.md 的 6/40 行与 321/2200 B 预算卡、15% HEALTHY 双上限总占用率进度条、右上角 Compact Facts 按钮、1 private profile fields (CLI-only) 计数、带 Prune 按钮的 VERIFIED FACTS 卡片列表，以及下方可折叠展开的 Topic Wiki、Contact & Channel Dossiers 与虚线边框的 Private Household Profile Boundary 底部护栏（含 Copy CLI 按钮）。](/images/screenshots/console-memory.png)
 
-*Tab 3（`Memory`）：`40` 行 / `2,200` 字节综合占用率计量条、事实有效期与 `Prune` 剪枝、以及底部明确划界的 `private/` 零落盘红线。*
+*Tab 3（`Memory`）：盯紧 `40` 行 / `2,200` 字节综合占用条、剪枝过期事实，并守住 `private/` 数据不进浏览器 DOM 的红线。*
 
-- **热加载上限计量仪表（`40` 行 / `2,200` 字节）：** 紧盯每轮会话启动必载的根索引 `MEMORY.md`（图例显示 `6 / 40 lines`、`321 / 2200 B (~80 tok)`），用**一行与字节双重上限综合占用率进度条**（`15% · HEALTHY`）持续监控容量健康度。
-- **Private Profile DOM 红线隔离护栏：** 顶部卡片直接提示 `1 private profile fields (CLI-only)`，底部虚线边框的 **`Private Household Profile Boundary`** 卡片则再次确认所有高度敏感的 `private/` 字段**绝不序列化进 Console JSON 或网页 DOM**——真要在终端提取时，只提供一颗复制 `hq memory profile get` 指令的 **`📋 Copy CLI`** 按钮。
-- **Scoped Facts、Theme Wiki、实体档案与压缩：`VERIFIED FACTS`** 按 `[pinned]` 与截止时间戳清晰排布每条记忆，每张卡附带 **`Prune`** 删枝按钮，右上角配备 **`🧹 Compact Facts`** 触发历史事实清理；往下紧接可自由搜索及折叠展开的 **`Topic Wiki & Active Playbooks`** 与 **`Contact & Channel Dossiers`** 联系人树。
+- **根索引预算条（`40` 行 / `2,200` 字节）：** 用一条综合占用率进度条监控每次开局必载的 `MEMORY.md`（图例显示 `6 / 40 lines`、`321 / 2200 B`，状态 `15% · HEALTHY`），膨胀前提前报警。
+- **隐私数据留在浏览器之外：** 页面只告诉你磁盘上共有**几条**高敏档案字段（如 `1 private profile fields (CLI-only)`），**明细本身永远不进 Console 的 JSON 和 HTML**。真要查内容时，点底部虚线卡里的 **`📋 Copy CLI`** 复制 `hq memory profile get` 回终端读即可。
+- **事实卡片、`Topic Wiki` 与实体档案：** 区分 `[PINNED]` 常驻规则与带过期时间的短期限制（每条支持 **`Prune`** 删枝，右上角提供 **`🧹 Compact Facts`** 梳理库），往下则是可搜索展开的 **Topic Wiki & Active Playbooks** 与 **Contact & Channel Dossiers**。
 
-### 4. `Tokens` — 512k 上下文水压、精准树状归因与冷唤醒告警
+### 4. `Tokens` — 上下文水压、精准归因与冷唤醒陷阱
 
-Agent 的账单和响应迟滞几乎全藏在三个角落：越滚越大的上下文窗口、静默扩散的子智能体扇出（fan-out），以及闲置超时被驱逐的前缀缓存。`Tokens` 视图负责把枯燥的 JSONL 日志变成资源雷达：
+卡顿与高额账单往往藏在逐渐膨胀的对话窗口、静默扩散的子智能体和失效的前缀缓存里：
 
 ![HQ Console Tokens 页签上半部分实拍图：展示今日 uncached 消耗（94k / 50.00M）、88.8% 前缀缓存命中率、148k/512k 的协调器上下文压力条及 120k warn / 180k crit 冷唤醒阈值线、分模型族横向堆叠比例（Claude、Gemini Pro、Gemini Flash）与父子进程完全去重的协调器消耗树。](/images/screenshots/console-tokens.png)
 
 ![HQ Console Tokens 页签下半部分图表实拍图：包含纯手写零库 SVG 绘制的 7 天每日用量柱状图、24 小时每小时用量柱状图，以及当前激活的 A1 FrontDeskContextBloat 阈值告警卡。](/images/screenshots/console-tokens-charts.png)
 
-*Tab 4（`Tokens`）：`512k` 校准标尺叠加 `120k/180k` 冷唤醒红黄线、去重树归因、纯 SVG 时序图表与 A1–A5 异常预警。*
+*Tab 4（`Tokens`）：实测 `~512k` 标尺叠加 `120k/180k` 冷唤醒线、去重树归因、纯 SVG 时序图与内置健康告警。*
 
-- **上下文压力计与冷唤醒双线（`120k warn` / `180k crit` / `~512k`）：** 当协调器窗口走到 `148k / 512k` 时立刻跨越黄色的 `120k warn` 警戒线。这背后的机理很直接：上游模型服务的前缀缓存通常在约 **5 分钟闲置** 后失效，一旦在 `148k+` 窗口停顿超过 5 分钟再发一句短追问，原本走缓存的上下文就会触发高价全量冷重算（Cold Wakeup），面板借此提醒早执行 `/compact` 或重置轮班（`hq release-desk`）。
-- **分模型族占比条与精准详表：** 分列各模型实际调用轮次、未缓存输入/输出、缓存读取与命中比，以及等量 API 估算费用与缓存节省金额。
-- **Disjoint Coordinator & Task Trees（不相交父子消费树）：** 严格拆开协调器自身 `Self` 与下属 `Subagents` 开销，杜绝同一笔费用在汇总表里算两遍。
-- **纯 SVG 7 天/24 小时趋势与 A1–A5 异常侦测：** 无需任何前端图表库即绘制清晰的近 7 日及 24 小时柱状趋势，与底部的 **`A1 · FrontDeskContextBloat`** 等自检规则实时联动。
+> **为什么压缩上限明明在 `~512k`，`120k` 就要开始报警？** 模型服务商的热前缀缓存通常在 **闲置约 5 分钟** 后失效。只要一个 `150k` 上下文的对话停下来等你去倒杯咖啡，回来再发一句短问题，就会被迫重算全部 `150k` 未缓存上下文——这就是 **冷唤醒（Cold Wakeup）**。这两条刻度标出的就是“喝杯咖啡就会很贵”的临界区。
 
-### 5. `Ops` — 每日预算熔断器、守护进程台与执行流水账
+- **按模型与树状归因：** 按实际模型拆解未缓存读写、命中比与预估费用，并把协调器自身回合（`Self`）与派生出的子智能体（`Subagents`）分开统计，**不重算任何一笔开销**。
+- **趋势图与五项规则告警：** 原生手写 SVG 绘制 7 日/24 小时柱状趋势，下方配合 **`A1–A5` 五条规则预警**（比如图中的 `A1 · FrontDeskContextBloat`，提示及时运行 `/compact` 或执行 `hq release-desk` 换班）。
 
-最后一个视图 `Ops`，专治后台长期运行的静默漂移焦虑：
+### 5. `Ops` — 日配额熔断器、守护进程与回合日志
+
+最后一页专注看“后台有没有脱离安全护栏”：
 
 ![HQ Console Ops 页签实拍图：展示 1/15 今日后台自动派生预算条与 BUDGET OK 绿标及 HEARTBEAT_OK 心跳状态、Scheduled Automations 卡片列出 gmail-inbox-watch / morning-brief / sleep-consolidate 三大守护进程以及一个带黄色 stale 过期警告的 ad-hoc-cron 卡片（含 Remove 按钮），以及按时间倒序排列的 Today's Turn Journal。](/images/screenshots/console-ops.png)
 
-*Tab 5（`Ops`）：每日后台自动派生预算（`1 / 15`）、Core OS 守护进程手动启停、过期孤儿 `ad-hoc-cron`（`stale`）清洗与实时 Turn 日志。*
+*Tab 5（`Ops`）：每日后台派发配额（`1 / 15`）、Core OS 守护进程、`stale` 孤儿定时任务清洗与倒序 Turn 日志。*
 
-- **自动派发日预算闸门（Quota Circuit Breaker）：** 监控 `Background Auto Spawns Today`（例如 `1 / 15` 含心跳状态 `HEARTBEAT_OK`），预算正常亮绿标，失控触发限流即亮熔断牌。
-- **Scheduled Automations（守护进程 + 过期聊天 Cron 巡检）：** 既列出常驻的核心 OS 守护进程（`gmail-inbox-watch`、`morning-brief`、`sleep-consolidate` 并支持一键 `Pause` / `Run Now`，还能实时曝光诸如 Gmail 凭证过期之类的异常提示），也会把重开或遗忘后早已严重误期的临时对话定时任务 **`ad-hoc-cron`** 直接标成醒目的 **`stale`** 与过期天数（`overdue 4d`），点一下 **`Remove`** 即可清理。
-- **Turn Journal & System Health：** 紧接着流水展示当天的每一轮执行摘要与关联会话 ID，页面最底部紧跟 `hq doctor` 探针清单检测本地环境就绪度。
+- **日配额熔断器：** 监控当日后台自动派发次数（`1 / 15` 配 `HEARTBEAT_OK` 心跳），超限时熔断亮牌防止死循环烧光额度。
+- **核心 OS 守护进程：** 管理 `gmail-inbox-watch`、`morning-brief` 与 `sleep-consolidate`，提供一键 `Pause` / `Run Now`，并在邮箱凭证过期等异常发生时直接原位告警。
+- **对话定时任务与流水账：** 把旧对话遗忘清理、连续误期的临时 `ad-hoc-cron` 挂上醒目 **`stale`** 标签配 **`Remove`** 按钮；下方则按**时间倒序**展示 `Today's Turn Journal` 以及 `hq doctor` 环境体检项。
 
 ---
 
-## 下篇：这块监控仪表盘是怎么构建与校准的？
+## 内幕：怎么搭、怎么校准
 
-支撑上面一整套五大监控面板在桌面与离线手机端一致顺滑运行，并没有使用任何重型前端打包框架——**整份 Go 源码仓库 `go.mod` 维持 `0` 外部依赖。**
+五个视图都基于[《第一篇》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)拆解的那份 `~110 KB` 纯 Go 单模板，桌面实时交互与手机静态快照共用同源逻辑。下面只聚焦两件专属于“整天开着盯盘的控制台”的工程实战。
 
-![双栏底层架构图：左侧展示零构建 Go 控制台引擎（internal/webui 的 loadState 状态收集、local/private/ 红线隔离、5 秒一次的 /api/state 全量 JSON 轮询、保持展开状态的 <details> 锁与外置搜索框、Sidecar+CSRF 双重安全校验）；右侧展示基于 639 次历史会话（2.93B 总 Token）校准修复的四大遥测 Bug（54.0% 多模型混用覆盖、28.9% 角色层级定价漂移、子智能体树重复计费与 512k/120k/180k 上下文重标）。](/diagrams/console-system-architecture-zh.svg)
+![双栏底层架构图：左侧展示面向五块监控平面的 Go 状态聚合与保留折叠态的 5 秒无损刷新架构，并索引回第一篇的双端传输方案；右侧展示基于 639 次历史会话（2.93B 总 Token）校准修复的四大遥测 Bug（54.0% 多模型混用覆盖、28.9% 角色层级定价漂移、子智能体树重复计费与 512k/120k/180k 上下文重标）。](/diagrams/console-system-architecture-zh.svg)
 
-*架构内幕：零打包的 Go 有状态 DOM 刷新机制，配合对着 2.93B 总 Token 历史日志抠出的四大遥测校准。*
+*技术底座：不打断阅读态的 5 秒轮询设计，加上对着 639 次会话历史实查抠出的四大遥测校准。*
 
-### 1. 零构建（Zero-Build）单模板 + 不破坏阅读态的 5 秒轮询
+### 1. 每 5 秒刷新一次，怎么做到不毁掉读者现场？
 
-所有界面全部收拢在一份随 Go 二进制打包的约 `110 KB` `console.html` 模板内：
+- **为什么用 5 秒 JSON 轮询取代 WebSocket：** 每 `5` 秒拉一次完整 `/api/state`，换来的是合盖休眠、切网络唤醒后**零断连重建烦恼**；同一条 JSON 接口同时兼顾首屏 SSR、侧栏实时态与自动化集成测试。
+- **刷新不收面板、打字不丢焦点：** 页面在替换动态卡片区之前会默默记住当前打开了哪些折叠详情块，渲染完当场替你重新撑开；搜索过滤框故意摆在局部刷新区外面，哪怕边打字边撞上第 5 秒刷新也完全不丢焦点，同时一切写操作加上逐页 CSRF 保护。
 
-- **SSR 秒开 + 5 秒后台 `/api/state` 静默换血：** 首次打开 `:4242` 直接吐出完整服务器端渲染 DOM，零白屏转圈；随后前端每 `5` 秒静默请求一次 `/api/state` 全量 JSON 刷新卡片。
-- **折叠树保留与稳定的输入体验：** 写轮询页面最讨厌被吐槽的问题，就是读者正点开一段详情查看数据，结果 5 秒计时器一到页面整块重绘、“啪”一下把展开的面板收了回去。我们在替换列表容器前预先记住已展开的 `<details>` ID 列表（`openSet`、`openTopics`、`openEnts`）并重绘后原地恢复；搜索输入框与操作栏刻意放在被替换的列表外围，打字筛选永远不会丢焦点。
-- **严格隐私与写保护：** `internal/webui` 只把 `private/` 键数量统计带去渲染层，明文永远留在磁盘终端作用域；一切 `Approve`、`Pause`、`Prune` 等写动作必须同时通过同源/Sidecar 密钥验证和逐页 CSRF 令牌验证。
+### 2. 对着 `639` 次真实会话（`2.93B` 总 Token）修出的四个遥测 Bug
 
-### 2. 对着 `639` 次真实会话（`2.93B` 总 Token）揪出并修复的四大遥测失真
+监控看板最怕的不是素颜，而是**数据算错**。我们跑脚本拿历史上积累的 **`639` 次真实会话、`2.93B` 总 Token**（整体缓存命中率 **`90.845%`**）跟原始记录逐条核对后，当场揪出四颗统计暗雷：
 
-监控面板最危险的事，不是界面朴素，而是**上面的数字在一本正经地算假账**。第一版 `Tokens` 界面刚上线时数据看起来非常体面——直到我们写了一段脚本，对着历史上攒下的 **`639` 次真实会话、`2.93B`（29.3 亿）总 Token**（汇总池化缓存命中率 **`90.845%`**）逐条 step 做对账，结果当场揪出四颗实打实的统计暗雷：
-
-1. **54.0% 多模型混用归因覆写 Bug：**  
-   原始 `transcript.jsonl` 步骤里没有直接挂模型名，早期采集器按文件名 `os.ReadDir` 字典序扫逐轮 `journal/*.json`（会把 `-10.json` 排到 `-2.json` 前面），最后一把覆盖写入同一个 `ConversationMetrics.Model`。于是哪怕会话前期走轻量模型路由、只在当中某两轮切换高阶模型深挖再切回，整场费用也会全被一轮覆盖——仅在混用多模型的 `13` 次会话里，就有 **`153.4M / 284.32M` 未缓存用量（`54.0%`）**张冠李戴。  
-   *修复办法：* 放弃会话尾部覆写，严格回溯到**逐条 transcript `step`**，按当轮实际执行模型独立入账。
+1. **54.0% 多模型混用覆写 Bug：**  
+   *症状：* 明明一场对话混用过多个模型，图表上却全算在其中一个模型头上。  
+   *原因：* 早期按文件名字典序扫描日志（把 `-10.json` 排在 `-2.json` 前面），拿最后一个读到的模型名直接覆盖整场会话，仅在 `13` 次混合会话里就把 **`153.4M / 284.32M` 未缓存 Token（`54.0%`）**张冠李戴。  
+   *修复：* 将每个转录步骤通过其所属 Turn 的 `journal` 记录（记录着精确步骤区间和实际运行模型）独立关联，按真实执行模型分步入账。
 
 2. **28.9% 角色层级定价漂移：**  
-   工作流路由元数据上常挂着任务权重标签（`quick` / `standard` / `deep`）。早年的 `NormalizeTier(tier, model)` 竟然在看具体执行模型前先信了任务标签——只要一个 `deep` 任务里派生了几步轻量化执行，也会被按 `5.0x` 的高阶权重计价，硬生生把总预算权重拉偏 **`28.9%`**（跨越 `34` 场模型-层级错配会话，净口径失真 `23.0%`）。  
-   *修复办法：* 费率与倍率严格通过 `ModelRatesPerMillion` 与 `ComputeQuotaCostAndSavings` 查实际执行的物理模型 ID 计算，彻底与任务偏好标签脱钩。
+   *症状：* 混合工作流看起来算力权重异常虚高。  
+   *原因：* 早期 `NormalizeTier` 在算权重时先信了任务的意图标签（`quick` / `standard` / `deep`），而不是看底层真跑的模型——于是哪怕在一个 `[Deep]` 任务里派了一步轻量模型，也被按 `5.0x` 高倍权重计费，跨 `34` 场错配会话拉偏了 **`28.9%`** 总权重（净偏差 `23.0%`）。  
+   *修复：* 费率与权重彻底脱钩意图标签，严按实际执行的物理模型计费。
 
 3. **父子消费树重复计账：**  
-   排名前列的昂贵任务列表曾经同时统计“独立展示的子智能体行”和“已经把子智能体费用包含在内的父协调器汇总行”，结果一个带队审查任务加手下几个 Worker 能把 Top 榜刷成好几条重复假高耗。  
-   *修复办法：* 将归因树严格拆进**互不重叠（disjoint）的 `Self` 与 `Subagents` 两栏**（`TopRootTrees`），一分一厘绝不重算。
+   *症状：* 排行榜里一场带子任务的代码审查同时占着好几行“高消费榜单”。  
+   *原因：* Top 列表曾经一边单列子智能体行，一边在父级协调器行里又把子智能体费用加进去再排一次。  
+   *修复：* 严格将父节点自身（`Self`）与派发子任务（`Subagents`）彻底拆成互不重叠的独立层级统计。
 
-4. **拍脑袋的 `256k` 压缩条 vs. 实测 `~512k` 与冷唤醒陷阱：**  
-   最初进度条分母我们写死了 `256k`。可把真实会话里触发上下文截断的水位点一个个画出来后发现，系统自动压缩点实际贴在 **`~512k`** 左右；但让延迟和账单最伤筋动骨的临界点其实早在 **`120k–180k`**——在这个区间只要停顿超过 5 分钟让暖缓存过期，下一轮短追问就会引发十几万 Token 的全量冷唤醒重算。  
-   *修复办法：* 把上线满额标定回 **`512k`**，同时把 **`120k warn`** 与 **`180k crit`** 直接作为告警刻度钉在进度条上。
+4. **拍脑袋的 `256k` 压缩条 vs. 实测 `~512k`：**  
+   *症状：* 进度条早早就顶到头，但真正最疼的卡顿反而悄悄提前发生。  
+   *原因：* 真实日志里的自动压缩线贴近 **`~512k`** 而非 `256k`；可令人肉疼的冷唤醒退化早在 **`120k–180k`** 就会触发。  
+   *修复：* 把进度条上限改为实测的 `~512k`，并把前文提到的 **`120k warn`** 与 **`180k crit`** 冷唤醒警示线直接标进轨道。
+
+> **四颗 Bug 背后同一条铁律：** 算账时永远统计**实际跑了什么**，而不是**当初打算让它跑什么**。
 
 ---
 
-## 取舍与本地快速体验
+## 本地快速体验
 
-控制台选择每 `5` 秒全量拉取一次 `/api/state` JSON，而不是维护复杂的 WebSocket 推送长连接——这样换来的是电脑休眠唤醒零断连重建烦恼、前后端单接口零分叉，并且同一套 `/api/state` 即可完整覆盖端到端自动化验证；后续随着 Vault 日志量继续翻倍，只需把 7 天冷历史趋势拆到独立端点即可进一步减负。
-
-只需两条命令，你就可以在完全隔离的沙箱里跑起整个五大视图控制台，亲手点开上面每一项指标与图表：
+两行命令在隔离的演示环境里拉起全套监控面板——启动后先从 **`Needs Me`** 看起，再一路点进 `Work`、`Memory`、`Tokens` 和 `Ops`：
 
 ```sh
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
-- **第一篇 —— 双端 UI 投放底层：** [《桌面 Sidecar 插件、移动端 HTML 工件与 `{{HQ_SYNC}}`：Antigravity 双端 UI 架构拆解》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
-- **第三篇 —— 零 Token 编译交互式微应用：** [《Living Spaces：用一份 JSON 在 0 模型 Token 下确定性编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)
-- **开源项目首页：** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)
+### 延伸阅读
+- **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与 `{{HQ_SYNC}}`》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
+- **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：用一份 JSON 在 0 模型 Token 下确定性编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)
+- **项目源码仓库：** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)

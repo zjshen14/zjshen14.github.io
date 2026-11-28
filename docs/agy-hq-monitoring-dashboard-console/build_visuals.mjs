@@ -52,8 +52,8 @@ function consoleArchitectureAndAudit(lang) {
     38,
     zh
       ? '控制台背后的数据链路与 639 次真实会话遥测校准'
-      : 'Under the Hood: Live Console State Engine & 639-Session Telemetry Calibration',
-    zh ? 18 : 17,
+      : 'Under the Hood: Stateful Dashboard Refresh & 639-Session Telemetry Calibration',
+    zh ? 18 : 16.5,
     ink,
     700
   );
@@ -61,31 +61,31 @@ function consoleArchitectureAndAudit(lang) {
     24,
     62,
     zh
-      ? '左侧：零构建单模板 5 秒轮询与 PII 隔离；右侧：从 2.93B 总 Token 历史日志中修复的四大遥测失真'
-      : 'Left: 5s DOM-preserving poll & PII redline · Right: Four telemetry fixes across 2.93B gross tokens',
-    12.3,
+      ? '左侧：基于第一篇双端投送的 5 秒无损 DOM 刷新（transport 详见第一篇）；右侧：从 2.93B 总 Token 中修复的四大失真'
+      : 'Left: 5-plane state feed + <details>-preserving 5s refresh (transport in Part 1) · Right: Four fixes across 2.93B tokens',
+    12.0,
     muted
   );
 
-  // Left card: State collection & Frontend Sync
+  // Left card: Monitoring State Engine & DOM Reconciliation (concise bridge referencing Part 1)
   out += rect(24, 84, 344, 466, '#ffffff', 14, `stroke="${blueStroke}" stroke-width="2"`);
   out += rect(40, 100, 312, 34, blueBg, 8);
-  out += text(50, 122, zh ? '1. 实时看板架构（零构建、状态保留）' : '1. Console Arch (Zero Build, Stateful DOM)', 12.1, blue, 700);
+  out += text(50, 122, zh ? '1. 监控数据流与不打断阅读的刷新' : '1. Monitoring State Feed & Stateful DOM', 12.1, blue, 700);
 
   const archRows = zh
     ? [
-        ['全 Vault 状态采集 Go 内核', 'Approvals · Goals · Workspaces · Memory · Ops'],
-        ['PII 与 private/ 硬红线隔离', '私密字段绝不入 HTML，仅统计条目并走 CLI 提取'],
-        ['5 秒 /api/state 全量轮询', '单模板首屏 SSR，每 5 秒刷新面板并保留状态'],
-        ['折叠树保护与独立筛选栏', '重绘前后按 ID 还原已展开 <details>；搜索框外置'],
-        ['双端一致安全契约', 'Sidecar Token 鉴权 + 写操作独立 CSRF 校验']
+        ['5 大正交监控采集器 (loadState)', 'Needs Me · Work · Memory · Tokens · Ops'],
+        ['一次快照同时喂饱 5 块面板', '全局 KPI 总览带与各页签共用同源聚合状态'],
+        ['5 秒 /api/state 静默刷新取舍', '无需 WebSocket 长连，休眠唤醒零断连重建'],
+        ['不毁阅读态的 <details> 状态锁', '重绘前记住展开树/词条 ID，输入框置列表外'],
+        ['双端投送、StaticMode 与 private/ 红线', '静态切换、Token 校验与隔离边界见《第一篇》']
       ]
     : [
-        ['Pure-Go loadState Builder', 'Aggregates approvals, goals, worktrees, memory, ops'],
-        ['local/private/ HTML Redline', 'Sensitive creds stay CLI-only; UI renders count only'],
-        ['5s Full /api/state JSON Poll', 'Instant SSR shell followed by 5s background refreshes'],
-        ['<details> Lock & Stable Search', 'Preserves expanded <details> IDs; inputs sit outside'],
-        ['Dual Auth & Write Safety', 'x-sidecar-token header + CSRF tokens on POST actions']
+        ['5-Plane Go Aggregator (loadState)', 'Needs Me · Work · Memory · Tokens · Ops'],
+        ['One Snapshot Feeds All 5 Tabs', 'Top KPI strip + tab panels share one state pass'],
+        ['Why 5s Poll > WebSockets Here', 'Zero socket state to drop across laptop sleep'],
+        ['Non-Destructive <details> Lock', 'Preserves expanded tree IDs; inputs sit outside'],
+        ['Transport, Tokens & StaticMode', 'Single template, auth & CLI-only boundaries → Part 1']
       ];
 
   let ay = 148;

@@ -228,10 +228,10 @@ function hqSyncTurn1Diagram(lang) {
   out += line(564, 216, 564, 234, teal, 2, 'marker-end="url(#arr-teal)"');
 
   out += rect(408, 236, 312, 94, slateBg, 10);
-  out += text(422, 258, zh ? 'Step 2 · PreToolUse 原地水合真实字节' : 'Step 2 · PreToolUse Hook Intercepts', 12.2, ink, 700);
-  out += text(422, 277, zh ? 'hydrateConsoleSyncContent 拦截哨兵占位符' : 'hydrateConsoleSyncContent reads/renders', 11.2, muted);
-  out += text(422, 296, zh ? '调用统一 RenderStaticConsoleHTML(StaticMode)' : 'RenderStaticConsoleHTML (StaticMode: true)', 11.2, teal, 600);
-  out += text(422, 315, zh ? '通过 hook overwrite 原位写盘，零 Token 幻觉' : 'Swaps Content via hook overwrite payload', 11.2, muted);
+  out += text(422, 258, zh ? 'Step 2 · PreToolUse 原地替换真实字节' : 'Step 2 · PreToolUse Hook Swaps Bytes', 12.2, ink, 700);
+  out += text(422, 277, zh ? '钩子命中占位符并读取 Go 已渲染落盘的' : 'Hook spots sentinel & reads pre-rendered', 11.2, muted);
+  out += text(422, 296, zh ? '控制台文件（StaticMode HTML / Markdown）' : 'console bytes already on disk from Go CLI', 11.2, teal, 600);
+  out += text(422, 315, zh ? '通过 hook overwrite 原位覆盖写入，模型零参与' : 'Returns bytes via hook overwrite payload', 11.2, muted);
 
   out += line(564, 330, 564, 348, teal, 2, 'marker-end="url(#arr-teal)"');
 
