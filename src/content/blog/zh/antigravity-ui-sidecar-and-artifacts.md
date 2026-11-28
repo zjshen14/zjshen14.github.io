@@ -99,6 +99,6 @@ Antigravity 对会话内的 **Artifact（工件）** 早已铺好了无感穿透
 
 ### 延伸阅读
 - **第二篇 —— 监控仪表盘全景：** [《HQ Console Live 全解：个人多智能体系统的五大监控视图与 639 次会话遥测校准》](/zh/blog/agy-hq-monitoring-dashboard-console/)
-- **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：用一份 JSON 在 0 模型 Token 下确定性编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)
+- **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：为什么、以及如何用 0 模型 Token 编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)
 - **早期基础设施手记：** [微内核 Hooks](/zh/blog/agent-harness-microkernel/) · [四层记忆体系](/zh/blog/building-agent-memory-agy-hq/) · [安全自我进化（RSI）](/zh/blog/building-safe-self-improving-agent-harness-rsi/)
 - **开源代码：** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)

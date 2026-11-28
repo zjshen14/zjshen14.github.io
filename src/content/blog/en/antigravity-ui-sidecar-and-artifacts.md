@@ -104,6 +104,6 @@ Spin up an isolated demo sandbox locally (your real `~/.gemini` and vaults stay 
 
 ### Related Reading
 - **Part 2 — Inside the Dashboard:** [Inside HQ Console Live: The 5-Tab Monitoring Dashboard for Personal Agent Systems](/en/blog/agy-hq-monitoring-dashboard-console/)
-- **Part 3 — Composable Micro-Apps:** [Living Spaces: Zero-Token Composable Micro-Apps Compiled from JSON](/en/blog/living-spaces-zero-token-micro-apps/)
+- **Part 3 — Composable Micro-Apps:** [Living Spaces: Why and How We Compile Zero-Token Interactive Micro-Apps](/en/blog/living-spaces-zero-token-micro-apps/)
 - **Earlier Harness Notes:** [Hooks & Microkernel](/en/blog/agent-harness-microkernel/) · [Four-Layer Memory](/en/blog/building-agent-memory-agy-hq/) · [Safe Self-Improvement (RSI)](/en/blog/building-safe-self-improving-agent-harness-rsi/)
 - **Source Code:** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)
