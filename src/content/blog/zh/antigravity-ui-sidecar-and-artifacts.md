@@ -1,9 +1,9 @@
 ---
-title: "一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与 {{HQ_SYNC}}"
-seoTitle: "Antigravity UI 插件、HTML 工件与 {{HQ_SYNC}} 原理"
-description: "拆解 Antigravity 如何打通桌面 AUX_PANE 侧栏 Webview 与移动端离线 HTML 工件，用一套 ~110 KB 纯 Go 模板 + {{HQ_SYNC}} 实现双端交互且首轮输出 Token 直降 99%。"
+title: "一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与首轮水合拦截"
+seoTitle: "Antigravity UI 插件、HTML 工件与首轮水合拦截原理"
+description: "拆解 Antigravity 如何打通桌面 AUX_PANE 侧栏 Webview 与移动端离线 HTML 工件，用一套 ~110 KB 纯 Go 模板与 PreToolUse 首轮水合实现双端交互且输出 Token 直降 99%。"
 ogImage: "/images/antigravity-ui-sidecar-and-artifacts-zh.png"
-ogImageAlt: "Antigravity 双端 UI 架构：桌面 AUX_PANE Sidecar 插件、移动端 StaticMode HTML 工件与首轮 {{HQ_SYNC}} 拦截水合机制。"
+ogImageAlt: "Antigravity 双端 UI 架构：桌面 AUX_PANE Sidecar 插件、移动端 StaticMode HTML 工件与首轮 PreToolUse 水合拦截机制。"
 pubDate: 2026-11-27T10:00:00Z
 tags: ["ai", "agent", "antigravity", "ui", "golang", "architecture", "engineering", "productivity"]
 draft: false
@@ -15,7 +15,7 @@ draft: false
 
 在构建纯 Go、零第三方依赖的 Google Antigravity 个人助理扩展层 **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** 时，我们必须把同一套控制台界面同时铺在 **Antigravity 的两条原生 UI 通路上**：编辑器代码旁的实时侧栏，以及手机 **Remote Control** 自动同步的离线 HTML 工件。
 
-这篇文章讲透三件事：Antigravity 的两种界面载体底层怎么运作、我们为什么砍掉 841 行独立适配器 `console_space.go` 改为一套 ~110 KB 单模板，以及一个仅 ~60 Token 的占位符 `{{HQ_SYNC}}` 如何让模型在首轮彻底免去重抄 HTML。
+这篇文章讲透三件事：Antigravity 的两种界面载体底层怎么运作、我们为什么砍掉 841 行独立适配器 `console_space.go` 改为一套 ~110 KB 单模板，以及一个仅 ~60 Token 的工具执行前占位符如何让模型在首轮彻底免去重抄 HTML。
 
 ---
 
@@ -69,7 +69,7 @@ Antigravity 对会话内的 **Artifact（工件）** 早已铺好了无感穿透
 
 ---
 
-## 三、`{{HQ_SYNC}}` 首轮水合拦截：输出 Token 从 ~9,500 砍到 ~60
+## 三、PreToolUse 首轮水合拦截：输出 Token 从 ~9,500 砍到 ~60
 
 双端模板统一后，立刻暴露了首轮初始化的性能黑洞：在固定侧栏的主控调度会话 **[HQ] Front Desk** 第一轮启动时，模型为了让 Artifact Pane 显示面板，不得不调用 `write_file` 把上百 KB 的 Markdown 表格和 HTML 一字字重排吐进工具参数——一开场白白烧掉 **~9,500 个输出 Token**，还随时可能抄错哈希字符。
 

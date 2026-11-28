@@ -151,6 +151,6 @@ draft: false
 ```
 
 ### 延伸阅读
-- **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与 `{{HQ_SYNC}}`》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
+- **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与首轮水合拦截》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
 - **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：用一份 JSON 在 0 模型 Token 下确定性编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)
 - **项目源码仓库：** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)

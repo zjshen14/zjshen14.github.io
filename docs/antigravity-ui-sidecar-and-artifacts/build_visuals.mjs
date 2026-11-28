@@ -179,9 +179,9 @@ function hqSyncTurn1Diagram(lang) {
     24,
     38,
     zh
-      ? '首轮初始化加速：用 {{HQ_SYNC}} 拦截取代大模型手写 9,500 Token HTML'
-      : 'Cut First-Turn Startup from ~9,500 Tokens to ~60 with {{HQ_SYNC}} Interception',
-    zh ? 18 : 17.4,
+      ? '首轮初始化加速：用 PreToolUse 哨兵水合取代大模型手写 9,500 Token HTML'
+      : 'Cut First-Turn Startup from ~9,500 Tokens to ~60 via Sentinel Hook Hydration',
+    zh ? 17.5 : 17.2,
     ink,
     700
   );
@@ -219,7 +219,7 @@ function hqSyncTurn1Diagram(lang) {
   // Right card: After
   out += rect(392, 86, 344, 394, '#ffffff', 14, `stroke="${tealStroke}" stroke-width="2"`);
   out += rect(408, 102, 312, 34, tealBg, 8);
-  out += text(420, 124, zh ? '改造后：{{HQ_SYNC}} + StaticMode 单模板' : 'After: {{HQ_SYNC}} + Unified StaticMode', 12.4, teal, 700);
+  out += text(420, 124, zh ? '改造后：哨兵拦截 + StaticMode 单模板' : 'After: PreToolUse Sentinel + StaticMode', 12.4, teal, 700);
 
   out += rect(408, 150, 312, 66, slateBg, 10);
   out += text(422, 173, zh ? 'Step 1 · 模型仅输出 ~60 Token 占位符' : 'Step 1 · Model outputs ~60-token calls', 12.2, ink, 700);
@@ -244,8 +244,8 @@ function hqSyncTurn1Diagram(lang) {
   return svg(
     W,
     H,
-    zh ? '{{HQ_SYNC}} 首轮水合机制对比图' : '{{HQ_SYNC}} Turn-1 Hydration Architecture',
-    zh ? '展示 Antigravity PreToolUse 钩子如何通过 overwrite 将 {{HQ_SYNC}} 实时替换为纯 Go StaticMode 渲染字节。' : 'Flowchart showing PreToolUse replacing {{HQ_SYNC}} via overwrite with exact StaticMode HTML/Markdown bytes.',
+    zh ? 'PreToolUse 首轮水合机制对比图' : 'PreToolUse Sentinel Turn-1 Hydration Architecture',
+    zh ? '展示 Antigravity PreToolUse 钩子如何通过 overwrite 将哨兵占位符实时替换为纯 Go StaticMode 渲染字节。' : 'Flowchart showing PreToolUse replacing a lightweight sentinel string via overwrite with exact StaticMode HTML/Markdown bytes.',
     out
   );
 }
@@ -269,7 +269,7 @@ function cover(lang) {
   out += text(
     64,
     220,
-    zh ? 'Antigravity 双端 UI 架构是如何用纯 Go 打通的' : 'How Antigravity UI Plugins & {{HQ_SYNC}} Work',
+    zh ? 'Antigravity 双端 UI 架构是如何用纯 Go 打通的' : 'How Antigravity UI Plugins & Hook Hydration Work',
     38,
     teal,
     700
@@ -289,7 +289,7 @@ function cover(lang) {
   out += text(452, 434, zh ? '删去 841 行独立 console_space.go' : 'Retires 841-line console_space.go', 14.5, muted);
 
   out += rect(796, 268, 340, 232, amberBg, 16, `stroke="${amberStroke}" stroke-width="1.6"`);
-  out += text(818, 308, zh ? '首轮水合拦截' : 'Turn-1 {{HQ_SYNC}}', 19, amber, 700);
+  out += text(818, 308, zh ? '首轮水合拦截' : 'Turn-1 Hook Hydration', 19, amber, 700);
   out += text(818, 366, '~9,500 → ~60 tok', 28, amber, 700);
   out += text(818, 408, zh ? 'PreToolUse 用 overwrite 原位替换字节' : 'PreToolUse swaps sentinel via overwrite', 14.2, muted);
   out += text(818, 434, zh ? '零模型输出幻觉，100% 确定性刷新' : 'Zero copy-paste drift from model', 14.5, muted);
@@ -308,8 +308,8 @@ function cover(lang) {
   return svg(
     1200,
     630,
-    zh ? 'Antigravity UI 插件与 HTML 工件双端架构' : 'How Antigravity UI Plugins, HTML Artifacts & {{HQ_SYNC}} Work',
-    zh ? '从 Sidecar AUX_PANE、StaticMode 到首轮 PreToolUse 水合机制。' : 'Inside Antigravity UI sidecars, mobile StaticMode artifacts, and Turn-1 {{HQ_SYNC}} interception.',
+    zh ? 'Antigravity UI 插件与 HTML 工件双端架构' : 'How Antigravity UI Plugins, HTML Artifacts & Hook Hydration Work',
+    zh ? '从 Sidecar AUX_PANE、StaticMode 到首轮 PreToolUse 水合机制。' : 'Inside Antigravity UI sidecars, mobile StaticMode artifacts, and Turn-1 PreToolUse sentinel hydration.',
     out,
     '#f4f0e8'
   );

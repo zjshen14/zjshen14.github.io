@@ -1,9 +1,9 @@
 ---
-title: "One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & {{HQ_SYNC}} Work"
-seoTitle: "Antigravity UI Sidecar Plugins, HTML Artifacts & {{HQ_SYNC}}"
-description: "How Antigravity separates desktop AUX_PANE webview plugins from mobile HTML artifacts—and how one ~110 KB pure-Go template + Turn-1 {{HQ_SYNC}} serves both surfaces."
+title: "One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & Hook Hydration Work"
+seoTitle: "Antigravity UI Sidecar Plugins, HTML Artifacts & Hook Hydration"
+description: "How Antigravity separates desktop AUX_PANE webview plugins from mobile HTML artifacts—and how one ~110 KB pure-Go template + Turn-1 hook hydration serves both surfaces."
 ogImage: "/images/antigravity-ui-sidecar-and-artifacts-en.png"
-ogImageAlt: "How Antigravity UI Plugins, HTML Artifacts and {{HQ_SYNC}} Work: AUX_PANE Desktop Sidecar, StaticMode Phone Snapshots, and PreToolUse Hydration."
+ogImageAlt: "How Antigravity UI Plugins, HTML Artifacts and Hook Hydration Work: AUX_PANE Desktop Sidecar, StaticMode Phone Snapshots, and PreToolUse Hydration."
 pubDate: 2026-11-27T10:00:00Z
 tags: ["ai", "agent", "antigravity", "ui", "golang", "architecture", "engineering", "productivity"]
 draft: false
@@ -15,7 +15,7 @@ But moving that dashboard to `http://127.0.0.1:4242` reveals a second wall the m
 
 While building **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** (our zero-dependency Go companion harness for Google Antigravity), I had to wire one UI architecture across **two very different delivery surfaces**: desktop IDE sidebars next to your code, and offline conversation HTML artifacts synced automatically to mobile **Remote Control**.
 
-This post covers three things: how Antigravity's two UI surfaces work, why we deleted an 841-line second renderer (`console_space.go`) and made one ~110 KB template serve both, and how a ~60-token placeholder (`{{HQ_SYNC}}`) stopped the model from re-typing HTML on its first turn.
+This post covers three things: how Antigravity's two UI surfaces work, why we deleted an 841-line second renderer (`console_space.go`) and made one ~110 KB template serve both, and how a ~60-token pre-tool hook placeholder stopped the model from re-typing HTML on its first turn.
 
 ---
 
@@ -72,7 +72,7 @@ So we deleted all **841 lines of `console_space.go`** *(commit `2a03953`)* and u
 
 ---
 
-## 3. Cut Turn-1 Token Waste by 99%: `{{HQ_SYNC}}` Hook Hydration
+## 3. Cut Turn-1 Token Waste by 99%: Pre-Tool Sentinel Hydration
 
 Unifying desktop and mobile HTML solved template drift, but exposed a silly bottleneck on the very first turn of **[HQ] Front Desk**—our long-lived coordinator chat pinned to the sidebar that routes incoming work.
 

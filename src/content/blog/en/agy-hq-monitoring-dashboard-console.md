@@ -151,6 +151,6 @@ Launch the isolated demo dashboard locally and start on **Needs Me** before clic
 ```
 
 ### Related Reading
-- **Part 1 — Delivery Surfaces:** [One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & `{{HQ_SYNC}}` Work](/en/blog/antigravity-ui-sidecar-and-artifacts/)
+- **Part 1 — Delivery Surfaces:** [One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & Hook Hydration Work](/en/blog/antigravity-ui-sidecar-and-artifacts/)
 - **Part 3 — Composable Micro-Apps:** [Living Spaces: Zero-Token Composable Micro-Apps Compiled from JSON](/en/blog/living-spaces-zero-token-micro-apps/)
 - **Source Code:** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)

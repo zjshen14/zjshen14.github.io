@@ -141,6 +141,6 @@ draft: false
 ```
 
 ### 系列全集
-- **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与 `{{HQ_SYNC}}`》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
+- **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与首轮水合拦截》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
 - **第二篇 —— 监控面板全景：** [《HQ Console Live 全解：个人多智能体系统的五大监控视图与 639 次会话遥测校准》](/zh/blog/agy-hq-monitoring-dashboard-console/)
 - **项目源码仓库：** **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)**

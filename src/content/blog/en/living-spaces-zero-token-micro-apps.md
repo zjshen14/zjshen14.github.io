@@ -141,6 +141,6 @@ Run the isolated demo locally, open **Work → Open Sandboxed Space ↗**, and c
 ```
 
 ### Full Series
-- **Part 1 — Delivery Surfaces:** [One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & `{{HQ_SYNC}}` Work](/en/blog/antigravity-ui-sidecar-and-artifacts/)
+- **Part 1 — Delivery Surfaces:** [One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & Hook Hydration Work](/en/blog/antigravity-ui-sidecar-and-artifacts/)
 - **Part 2 — Monitoring Dashboard:** [Inside HQ Console Live: The 5-Tab Monitoring Dashboard for Personal Agent Systems](/en/blog/agy-hq-monitoring-dashboard-console/)
 - **Source Code:** **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)**
