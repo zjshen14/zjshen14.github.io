@@ -15,7 +15,7 @@ draft: false
 
 在构建纯 Go、零第三方依赖的 Google Antigravity 个人助理扩展层 **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** 时，我们必须把同一套控制台界面同时铺在 **Antigravity 的两条原生 UI 通路上**：编辑器代码旁的实时侧栏，以及手机 **Remote Control** 自动同步的离线 HTML 工件。
 
-这篇文章讲透三件事：Antigravity 的两种界面载体底层怎么运作、我们为什么砍掉 841 行独立适配器 `console_space.go` 改为一套 `~110 KB` 单模板，以及一个仅 ~`60` Token 的占位符 `{{HQ_SYNC}}` 如何让模型在首轮彻底免去重抄 HTML。
+这篇文章讲透三件事：Antigravity 的两种界面载体底层怎么运作、我们为什么砍掉 841 行独立适配器 `console_space.go` 改为一套 ~110 KB 单模板，以及一个仅 ~60 Token 的占位符 `{{HQ_SYNC}}` 如何让模型在首轮彻底免去重抄 HTML。
 
 ---
 
@@ -54,44 +54,44 @@ Antigravity 对会话内的 **Artifact（工件）** 早已铺好了无感穿透
 
 ## 二、砍掉 841 行独立适配器 `console_space.go`：一个 `StaticMode` 开关打通双端
 
-我们最早踩过双套代码的坑：桌面 `:4242` 用 `console.html`，而给手机端导出 `hq_console_live.html` 时另写了 **`841` 行的 `internal/webui/console_space.go`**。很快，任何新加的监控卡或指标都会先上桌面，移动端则一路滞后。
+我们最早踩过双套代码的坑：桌面 `:4242` 用 `console.html`，而给手机端导出 `hq_console_live.html` 时另写了 **841 行的 `internal/webui/console_space.go`**。很快，任何新加的监控卡或指标都会先上桌面，移动端则一路滞后。
 
-于是我们在提交 `2a03953` 中直接删光了 **`841` 行 `console_space.go`**，将双端收敛进**同一份约 `110 KB` 的 Go 模板（`console.html`）**，仅用布尔开关 `StaticMode` 切换模式：
+于是我们在提交 `2a03953` 中直接删光了 **841 行 `console_space.go`**，将双端收敛进**同一份约 110 KB 的 Go 模板（`console.html`）**，仅用布尔开关 `StaticMode` 切换模式：
 
 - **共用的状态读取管线：** 桌面侧栏与静态工件跑在同一套 Go 数据收集逻辑上（`loadState` / `RenderStaticConsoleHTML`），遵循一致的 `local/private/` 隔离边界；
-- **单文件整页交付：** 开启 `StaticMode` 时，Go 在服务端预先渲染全部页签 HTML，并将图表与检索所需数据塞入页内 `<script id="hq-bootstrap-state">` 区块完成本地水合（hydration，即前端读取内嵌数据把静态页面“激活”），零外链即可秒开；桌面绿色的 `LIVE` 状态标切换为青色 **`SNAPSHOT`**，同时关掉 5 秒轮询；
-- **离线点按不缩水：** 在手机端自由切换 `Needs Me`、`Work`、`Memory`、`Tokens`、`Ops` 五大页签或展开详情折叠树依然毫秒响应；
-- **写操作降级为顶部复制提示：** 点击快照里的 `Approve`、`Reject` 或 `Run Now`，会自动复制带完整 **SHA-256 校验前缀**的命令到手机剪贴板，并在视口**顶部**弹出绿色提示条（`Copied command (paste in chat)...`），回到聊天窗一粘即批。
+- **单文件整页交付：** 开启 `StaticMode` 时，Go 在服务端预先渲染全部页签 HTML，并将图表与检索所需数据塞入页内 `<script id="hq-bootstrap-state">` 区块完成本地水合（hydration，即前端读取内嵌数据把静态页面“激活”），零外链即可秒开；桌面绿色的 **LIVE** 状态标切换为青色 **SNAPSHOT**，同时关掉 5 秒轮询；
+- **离线点按不缩水：** 在手机端自由切换 **Needs Me**、**Work**、**Memory**、**Tokens**、**Ops** 五大页签或展开详情折叠树依然毫秒响应；
+- **写操作降级为顶部复制提示：** 点击快照里的 **Approve**、**Reject** 或 **Run Now**，会自动复制带完整 **SHA-256 校验前缀**的命令到手机剪贴板，并在视口**顶部**弹出绿色提示条（“Copied command (paste in chat)...”），回到聊天窗一粘即批。
 
 ![在 390x800 手机视口下实拍的离线 StaticMode hq_console_live.html 工件截图：顶部显示青色 SNAPSHOT 状态牌、顶部绿色复制提示条 “Copied command (paste in chat): hq approve prop-demo-acme-q3-alert --sha256=e951958440e4”，以及下方精简版 Needs Me 待审批队列。](/images/screenshots/ui-mobile-static-toast.png)
 
-*基于 `--demo` 数据实机渲染的 `390x800` 移动端 `hq_console_live.html`：组件结构与桌面同源，青色 `SNAPSHOT` 徽标与顶部复制条让离线审批无缝闭环。*
+*基于 `--demo` 数据实机渲染的 390×800 移动端 `hq_console_live.html`：组件结构与桌面同源，青色 **SNAPSHOT** 徽标与顶部复制条让离线审批无缝闭环。*
 
 ---
 
 ## 三、`{{HQ_SYNC}}` 首轮水合拦截：输出 Token 从 ~9,500 砍到 ~60
 
-双端模板统一后，立刻暴露了首轮初始化的性能黑洞：在固定侧栏的主控调度会话 **`[HQ] Front Desk`** 第一轮启动时，模型为了让 Artifact Pane 显示面板，不得不调用 `write_file` 把上百 KB 的 Markdown 表格和 HTML 一字字重排吐进工具参数——一开场白白烧掉 **~`9,500` 个输出 Token**，还随时可能抄错哈希字符。
+双端模板统一后，立刻暴露了首轮初始化的性能黑洞：在固定侧栏的主控调度会话 **[HQ] Front Desk** 第一轮启动时，模型为了让 Artifact Pane 显示面板，不得不调用 `write_file` 把上百 KB 的 Markdown 表格和 HTML 一字字重排吐进工具参数——一开场白白烧掉 **~9,500 个输出 Token**，还随时可能抄错哈希字符。
 
 > **核心原则：** 既然 Go 已经握有精确字节，模型就不该再当“复读机”。重抄不仅白烧 Token 还会出错，而在 SHA-256 前缀里抄错一个字符就足以让审批失效。只要你的框架支持工具执行前拦截，这套机制同样适用于 **Claude Code Hooks** 和 **OpenCode 插件**。
 
 ![对比流程图：改造前模型需重吐长文本并维护 841 行独立适配器 console_space.go（首轮耗费约 9,500 Token 且极易产生幻觉漂移）；改造后模型仅调用 write_file 输出约 60 Token 的 '{{HQ_SYNC}}' 占位符，由 Go 编写的 PreToolUse 钩子 hydrateConsoleSyncContent 在落盘前拦截并调用 RenderStaticConsoleHTML(StaticMode: true)，通过 hook 响应的 overwrite 原位写盘。](/diagrams/ui-hq-sync-turn1-zh.svg)
 
-*在 `PreToolUse` 层就地拦截 `{{HQ_SYNC}}`：首轮输出直降 99%（~`9,500` → ~`60` Token），并消除抄写误差。*
+*在 `PreToolUse` 层就地拦截 `{{HQ_SYNC}}`：首轮输出直降 99%（~9,500 → ~60 Token），并消除抄写误差。*
 
 实际落盘只有干净的三步：
 
-1. **首轮仅输出哨兵：** 协调器并行发起两次极短的 `write_file`，分别将 `hq_console.md` 和 `hq_console_live.html` 内容写成 `"{{HQ_SYNC}}"`，共消耗 **~`60` 个输出 Token**；
+1. **首轮仅输出哨兵：** 协调器并行发起两次极短的 `write_file`，分别将 `hq_console.md` 和 `hq_console_live.html` 内容写成 `"{{HQ_SYNC}}"`，共消耗 **~60 个输出 Token**；
 2. **`PreToolUse` 原地代写：** 文件落盘前，Go 钩子认出该占位符后直接读取 Go 事先渲染好放在磁盘上的控制台文件，通过 hook 响应里的 **`overwrite`** 字段把工具参数整体替换掉——模型从头到尾没碰过这些真实字节；
-3. **日常零成本自动刷新：** 之后每次执行 `hq status`、`hq approve` 或目标状态更新，Go 二进制都会静默原子刷新两份文件（`0` 模型消耗），手机端的 Artifact Pane 随时都是最新态。
+3. **日常零成本自动刷新：** 之后每次执行 `hq status`、`hq approve` 或目标状态更新，Go 二进制都会静默原子刷新两份文件（**0** 模型消耗），手机端的 Artifact Pane 随时都是最新态。
 
 ---
 
 ## 小结与本地快速体验
 
-桌面享有低延迟的 `127.0.0.1` 驾驶舱，手机只能靠随会话同步递送的 Artifact 快照明信片——这是所有本地优先（local-first）Agent 框架在多端协同上绕不开的物理边界。用同一份 `~110 KB` 模板配合 `StaticMode` 开关，叠加工具执行前钩子的占位符替换，就能做到**一套模板、两条通路、近零首轮开销**。
+桌面享有低延迟的 `127.0.0.1` 驾驶舱，手机只能靠随会话同步递送的 Artifact 快照明信片——这是所有本地优先（local-first）Agent 框架在多端协同上绕不开的物理边界。用同一份 ~110 KB 模板配合 `StaticMode` 开关，叠加工具执行前钩子的占位符替换，就能做到**一套模板、两条通路、近零首轮开销**。
 
-想在隔离沙箱里跑起这套通道，两条命令即可就位（不会碰任何真实 `~/.gemini` 或个人 Vault），然后点击对话里的 `[Interactive Console]` 胶囊或查看 `hq_console_live.html`：
+想在隔离沙箱里跑起这套通道，两条命令即可就位（不会碰任何真实 `~/.gemini` 或个人 Vault），然后点击对话里的 **Interactive Console** 胶囊或查看 `hq_console_live.html`：
 
 ```sh
 ./bin/hq init --demo && ./bin/hq webui

@@ -31,16 +31,45 @@ const tsDaysAgo = (d, h = 14) => {
   return dt.toISOString();
 };
 
-const env = {
-  ...process.env,
+// Strip inherited Antigravity / HQ runtime & Language Server env vars so `--demo` runs
+// remain hermetically isolated from the live desktop Antigravity IDE / LS / relay.
+const STRIPPED_RUNTIME_VARS = [
+  'ANTIGRAVITY_LS_ADDRESS',
+  'ANTIGRAVITY_CSRF_TOKEN',
+  'ANTIGRAVITY_AGENTAPI_EXE',
+  'ANTIGRAVITY_CONVERSATION_ID',
+  'ANTIGRAVITY_PROJECT_ID',
+  'ANTIGRAVITY_TRAJECTORY_ID',
+  'ANTIGRAVITY_SIDECAR_WEB_PORT',
+  'ANTIGRAVITY_SIDECAR_UI_TOKEN',
+  'ANTIGRAVITY_SOURCE_METADATA',
+  'ANTIGRAVITY_CREDENTIAL_SCOPE',
+  'ANTIGRAVITY_PLUGIN_SHIM_DIR'
+];
+
+const env = { ...process.env };
+for (const k of Object.keys(env)) {
+  if (
+    k.startsWith('ANTIGRAVITY_') ||
+    k.startsWith('AGY_') ||
+    (k.startsWith('HQ_') && k !== 'HQ_ROOT')
+  ) {
+    delete env[k];
+  }
+}
+for (const k of STRIPPED_RUNTIME_VARS) {
+  delete env[k];
+}
+Object.assign(env, {
   HOME: fakeHome,
   HQ_VAULT_DIR: vaultDir,
   HQ_BRAIN_DIR: brainDir,
   ANTIGRAVITY_APP_DATA_DIR: appDataDir,
   ANTIGRAVITY_CONFIG_DIR: cfgDir,
+  ANTIGRAVITY_PLUGIN_SHIM_DIR: '/nonexistent-hq-sentinel',
   HQ_GEMINI_DIR: path.join(fakeHome, '.gemini'),
   NO_COLOR: '1'
-};
+});
 
 function runHQ(args) {
   return execFileSync(HQ_BIN, args, { cwd: HQ_ROOT, env, encoding: 'utf8' });
@@ -520,8 +549,8 @@ async function run() {
   try {
     await seedSyntheticVault();
 
-    // Launch real `hq webui` on ephemeral loopback port 4299
-    webProc = spawn(HQ_BIN, ['webui', '--addr=127.0.0.1:4299'], { cwd: HQ_ROOT, env, stdio: 'pipe' });
+    // Launch real `hq webui` in `--dry-run` mode on ephemeral loopback port 4299
+    webProc = spawn(HQ_BIN, ['webui', '--addr=127.0.0.1:4299', '--dry-run'], { cwd: HQ_ROOT, env, stdio: 'pipe' });
     for (let i = 0; i < 40; i++) {
       try {
         const res = await fetch('http://127.0.0.1:4299/api/state');
@@ -711,9 +740,21 @@ async function run() {
     console.log('Captured all 13 real --demo screenshots into public/images/screenshots/.');
   } finally {
     if (cdp) try { cdp.close(); } catch {}
-    if (chromeProc) try { chromeProc.kill('SIGKILL'); } catch {}
-    if (webProc) try { webProc.kill('SIGKILL'); } catch {}
-    try { fs.rmSync(tmpBase, { recursive: true, force: true }); } catch {}
+    const killAndWait = (proc) => new Promise((resolve) => {
+      if (!proc || proc.exitCode !== null) return resolve();
+      proc.once('exit', resolve);
+      try { proc.kill('SIGKILL'); } catch {}
+      setTimeout(resolve, 600);
+    });
+    await Promise.all([killAndWait(chromeProc), killAndWait(webProc)]);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        fs.rmSync(tmpBase, { recursive: true, force: true });
+        break;
+      } catch {
+        await new Promise(r => setTimeout(r, 150));
+      }
+    }
   }
 }
 

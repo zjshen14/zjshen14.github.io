@@ -31,4 +31,23 @@
   .prose :is(h2, h3) {
     scroll-margin-top: 6rem;
   }
+
+  .prose code::before,
+  .prose code::after {
+    content: none;
+  }
+
+  .prose :where(:not(pre) > code) {
+    @apply rounded-md border border-zinc-200/80 bg-zinc-100/90 px-1.5 py-0.5 text-[0.875em] font-medium text-zinc-800 dark:border-zinc-700/70 dark:bg-zinc-800/80 dark:text-zinc-200;
+  }
+
+  .prose :where(a code) {
+    @apply border-indigo-200/80 bg-indigo-50/70 text-indigo-700 dark:border-indigo-800/60 dark:bg-indigo-950/50 dark:text-indigo-300;
+  }
+
+  .prose :where(pre code) {
+    @apply border-0 bg-transparent p-0 text-inherit;
+    font-weight: inherit;
+    font-size: inherit;
+  }
 }

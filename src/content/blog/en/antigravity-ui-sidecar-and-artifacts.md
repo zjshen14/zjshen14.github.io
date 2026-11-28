@@ -15,7 +15,7 @@ But moving that dashboard to `http://127.0.0.1:4242` reveals a second wall the m
 
 While building **[github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)** (our zero-dependency Go companion harness for Google Antigravity), I had to wire one UI architecture across **two very different delivery surfaces**: desktop IDE sidebars next to your code, and offline conversation HTML artifacts synced automatically to mobile **Remote Control**.
 
-This post covers three things: how Antigravity's two UI surfaces work, why we deleted an 841-line second renderer (`console_space.go`) and made one `~110 KB` template serve both, and how a ~`60`-token placeholder (`{{HQ_SYNC}}`) stopped the model from re-typing HTML on its first turn.
+This post covers three things: how Antigravity's two UI surfaces work, why we deleted an 841-line second renderer (`console_space.go`) and made one ~110 KB template serve both, and how a ~60-token placeholder (`{{HQ_SYNC}}`) stopped the model from re-typing HTML on its first turn.
 
 ---
 
@@ -57,53 +57,53 @@ The catch is network isolation. Because an HTML Artifact has zero access to `127
 
 ## 2. Retiring an 841-Line Adapter (`console_space.go`) with `StaticMode`
 
-Our first attempt built two separate renderers: `console.html` for `127.0.0.1:4242`, and an **`841`-line Living Space adapter (`internal/webui/console_space.go`)** solely to emit the offline `hq_console_live.html` snapshot. Very quickly, every new badge or telemetry card landed on desktop first and drifted behind on mobile.
+Our first attempt built two separate renderers: `console.html` for `127.0.0.1:4242`, and an **841-line Living Space adapter (`internal/webui/console_space.go`)** solely to emit the offline `hq_console_live.html` snapshot. Very quickly, every new badge or telemetry card landed on desktop first and drifted behind on mobile.
 
-So we deleted all **`841` lines of `console_space.go`** *(commit `2a03953`)* and unified both surfaces behind **one dual-mode `~110 KB` Go template (`console.html`)** toggled by a single `StaticMode` boolean:
+So we deleted all **841 lines of `console_space.go`** *(commit `2a03953`)* and unified both surfaces behind **one dual-mode ~110 KB Go template (`console.html`)** toggled by a single `StaticMode` boolean:
 
 - **One Go state pass:** Desktop webviews and mobile snapshots read from the exact same Go state loader (`loadState` / `RenderStaticConsoleHTML`) and enforce the same `local/private/` credential omission.
-- **Everything ships inside one file:** When `StaticMode` is `true`, Go pre-renders every tab into plain SSR HTML and tucks compact observability/memory bootstrap JSON into an inline `<script id="hq-bootstrap-state">` tag so charts and search filters run offline with zero external requests. The desktop's green `LIVE` pill swaps to a cyan **`SNAPSHOT`** badge, and the 5-second `/api/state` poller stays off.
-- **Offline tabs stay interactive:** Switching across `Needs Me`, `Work`, `Memory`, `Tokens`, and `Ops` or expanding accordions works instantaneously in the mobile viewer.
-- **Safe clipboard fallback for writes:** Clicking `Approve`, `Reject`, or `Run Now` in a static snapshot copies the verified CLI command—complete with its **SHA-256 digest** (`hq approve ... --sha256=...`)—to your phone clipboard and pops a green toast at the **top** of the screen (`Copied command (paste in chat)...`) so you can paste and execute directly in mobile chat.
+- **Everything ships inside one file:** When `StaticMode` is `true`, Go pre-renders every tab into plain SSR HTML and tucks compact observability/memory bootstrap JSON into an inline `<script id="hq-bootstrap-state">` tag so charts and search filters run offline with zero external requests. The desktop's green **LIVE** pill swaps to a cyan **SNAPSHOT** badge, and the 5-second `/api/state` poller stays off.
+- **Offline tabs stay interactive:** Switching across **Needs Me**, **Work**, **Memory**, **Tokens**, and **Ops** or expanding accordions works instantaneously in the mobile viewer.
+- **Safe clipboard fallback for writes:** Clicking **Approve**, **Reject**, or **Run Now** in a static snapshot copies the verified CLI command—complete with its **SHA-256 digest** (`hq approve ... --sha256=...`)—to your phone clipboard and pops a green toast at the **top** of the screen (*"Copied command (paste in chat)..."*) so you can paste and execute directly in mobile chat.
 
 ![Synthetic mobile screenshot (390x800) of the offline StaticMode hq_console_live.html artifact showing the cyan SNAPSHOT header pill, the top green flash toast reading Copied command (paste in chat): hq approve prop-demo-acme-q3-alert --sha256=e951958440e4, and the condensed Needs Me approval queue.](/images/screenshots/ui-mobile-static-toast.png)
 
-*Real `--demo` `390x800` render of `hq_console_live.html` in `StaticMode`: identical layout to desktop, with a cyan `SNAPSHOT` pill and top clipboard fallback banner.*
+*Real `--demo` 390×800 render of `hq_console_live.html` in `StaticMode`: identical layout to desktop, with a cyan **SNAPSHOT** pill and top clipboard fallback banner.*
 
 ---
 
 ## 3. Cut Turn-1 Token Waste by 99%: `{{HQ_SYNC}}` Hook Hydration
 
-Unifying desktop and mobile HTML solved template drift, but exposed a silly bottleneck on the very first turn of **`[HQ] Front Desk`**—our long-lived coordinator chat pinned to the sidebar that routes incoming work.
+Unifying desktop and mobile HTML solved template drift, but exposed a silly bottleneck on the very first turn of **[HQ] Front Desk**—our long-lived coordinator chat pinned to the sidebar that routes incoming work.
 
-To surface artifacts in Antigravity's Artifact Pane automatically, the coordinator writes `hq_console.md` and `hq_console_live.html` via `write_file`. Originally, the model read our console summary and **re-typed thousands of tokens of Markdown tables and HTML back into tool arguments**, burning **~`9,500` output tokens** on Turn 1 and risking typos inside SHA-256 digests.
+To surface artifacts in Antigravity's Artifact Pane automatically, the coordinator writes `hq_console.md` and `hq_console_live.html` via `write_file`. Originally, the model read our console summary and **re-typed thousands of tokens of Markdown tables and HTML back into tool arguments**, burning **~9,500 output tokens** on Turn 1 and risking typos inside SHA-256 digests.
 
 > **The principle:** If Go already has the exact bytes, the model shouldn't re-type them. Re-typing burns output tokens and introduces typos—and a single typo in a SHA-256 prefix breaks approval. This same hook pattern works in any harness with a pre-tool hook, including **Claude Code hooks** and **OpenCode plugins**.
 
 ![Flowchart comparing Before (~9,500 output tokens + 841-line console_space.go lagging behind WebUI) vs After (model calls write_file with sentinel '{{HQ_SYNC}}' using ~60 output tokens; PreToolUse hook hydrateConsoleSyncContent swaps in pre-rendered RenderStaticConsoleHTML(StaticMode: true) bytes via hook overwrite JSON).](/diagrams/ui-hq-sync-turn1-en.svg)
 
-*Intercepting `{{HQ_SYNC}}` in `PreToolUse` drops Turn-1 UI hydration from ~`9,500` output tokens to ~`60` while eliminating copy-paste drift.*
+*Intercepting `{{HQ_SYNC}}` in `PreToolUse` drops Turn-1 UI hydration from ~9,500 output tokens to ~60 while eliminating copy-paste drift.*
 
 Here is how the three-step handoff works:
 
-1. **Turn 1 emits a sentinel:** The coordinator sends two tiny parallel `write_file` calls targeting `hq_console.md` and `hq_console_live.html` with `Content: "{{HQ_SYNC}}"`, costing **~`60` tokens total**.
+1. **Turn 1 emits a sentinel:** The coordinator sends two tiny parallel `write_file` calls targeting `hq_console.md` and `hq_console_live.html` with `Content: "{{HQ_SYNC}}"`, costing **~60 tokens total**.
 2. **`PreToolUse` swaps bytes in-place:** Before Antigravity writes either file, our Go `PreToolUse` hook (`hydrateConsoleSyncContent`) spots the placeholder, reads the console files Go has already rendered to disk, and returns them inside the hook response's **`overwrite`** field. Antigravity writes the real bytes directly—the model never had to generate them.
-3. **Zero-token updates afterward:** CLI actions (`hq status`, `hq approve`, goal updates) keep both artifact files synced via atomic swaps in `0` LLM tokens, so your mobile **Artifact Pane** always reflects current state.
+3. **Zero-token updates afterward:** CLI actions (`hq status`, `hq approve`, goal updates) keep both artifact files synced via atomic swaps in **0 LLM tokens**, so your mobile **Artifact Pane** always reflects current state.
 
 ---
 
 ## Putting It Together & Quickstart
 
-Desktop gets a low-latency loopback cockpit, and the phone gets only what travels with the conversation. Every local-first agent harness eventually hits that boundary. One `~110 KB` template with a `StaticMode` switch—paired with a pre-tool hook that hydrates a sentinel—gives you one UI across both surfaces with near-zero first-turn cost.
+Desktop gets a low-latency loopback cockpit, and the phone gets only what travels with the conversation. Every local-first agent harness eventually hits that boundary. One ~110 KB template with a `StaticMode` switch—paired with a pre-tool hook that hydrates a sentinel—gives you one UI across both surfaces with near-zero first-turn cost.
 
-Spin up an isolated demo sandbox locally (your real `~/.gemini` and vaults stay untouched), then click the `[Interactive Console]` sidecar link in chat or open `hq_console_live.html` in the Artifact Pane:
+Spin up an isolated demo sandbox locally (your real `~/.gemini` and vaults stay untouched), then click the **Interactive Console** sidecar link in chat or open `hq_console_live.html` in the Artifact Pane:
 
 ```sh
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
 ### Related Reading
-- **Part 2 — Inside the Dashboard:** [Inside `HQ Console Live`: The 5-Tab Monitoring Dashboard for Personal Agent Systems](/en/blog/agy-hq-monitoring-dashboard-console/)
+- **Part 2 — Inside the Dashboard:** [Inside HQ Console Live: The 5-Tab Monitoring Dashboard for Personal Agent Systems](/en/blog/agy-hq-monitoring-dashboard-console/)
 - **Part 3 — Composable Micro-Apps:** [Living Spaces: Zero-Token Composable Micro-Apps Compiled from JSON](/en/blog/living-spaces-zero-token-micro-apps/)
 - **Earlier Harness Notes:** [Hooks & Microkernel](/en/blog/agent-harness-microkernel/) · [Four-Layer Memory](/en/blog/building-agent-memory-agy-hq/) · [Safe Self-Improvement (RSI)](/en/blog/building-safe-self-improving-agent-harness-rsi/)
 - **Source Code:** [github.com/zjshen14/agy-hq](https://github.com/zjshen14/agy-hq)
