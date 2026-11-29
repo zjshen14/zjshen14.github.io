@@ -97,6 +97,8 @@ Antigravity 对会话内的 **Artifact（工件）** 早已铺好了无感穿透
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
+*（如果只想只读查看现有工作区而不触发后台轮询和 HTTP 写入，可以改跑 `./bin/hq webui --read-only`，会自动启用 `--no-heartbeat`。）*
+
 ### 延伸阅读
 - **第二篇 —— 监控仪表盘全景：** [《HQ Console Live 全解：个人多智能体系统的五大监控视图与 639 次会话遥测校准》](/zh/blog/agy-hq-monitoring-dashboard-console/)
 - **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：为什么、以及如何用 0 模型 Token 编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)

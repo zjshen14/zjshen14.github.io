@@ -150,6 +150,8 @@ Launch the isolated demo dashboard locally and start on **Needs Me** before clic
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
+*(To inspect an existing vault with background tickers and mutating HTTP routes disabled, pass `./bin/hq webui --read-only`, which implies `--no-heartbeat`.)*
+
 ### Related Reading
 - **Part 1 — Delivery Surfaces:** [One Template, Two Surfaces: How Antigravity Sidecars, Artifacts & Hook Hydration Work](/en/blog/antigravity-ui-sidecar-and-artifacts/)
 - **Part 3 — Composable Micro-Apps:** [Living Spaces: Why and How We Compile Zero-Token Interactive Micro-Apps](/en/blog/living-spaces-zero-token-micro-apps/)

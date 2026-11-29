@@ -150,6 +150,8 @@ draft: false
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
+*（如只想安全只读浏览真实库、关闭后台定时器与写入接口，请使用 `./bin/hq webui --read-only`，该模式默认开启 `--no-heartbeat`。）*
+
 ### 延伸阅读
 - **第一篇 —— 双端载体底座：** [《一套模板、两种界面：Antigravity 桌面 Sidecar、手机 Artifact 与首轮水合拦截》](/zh/blog/antigravity-ui-sidecar-and-artifacts/)
 - **第三篇 —— 零 Token 编译微应用：** [《Living Spaces：为什么、以及如何用 0 模型 Token 编译交互式微应用》](/zh/blog/living-spaces-zero-token-micro-apps/)

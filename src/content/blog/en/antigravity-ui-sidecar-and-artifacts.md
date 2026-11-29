@@ -102,6 +102,8 @@ Spin up an isolated demo sandbox locally (your real `~/.gemini` and vaults stay 
 ./bin/hq init --demo && ./bin/hq webui
 ```
 
+*(When inspecting a real vault without starting background dispatchers or enabling HTTP writes, pass `./bin/hq webui --read-only`, which implies `--no-heartbeat`.)*
+
 ### Related Reading
 - **Part 2 — Inside the Dashboard:** [Inside HQ Console Live: The 5-Tab Monitoring Dashboard for Personal Agent Systems](/en/blog/agy-hq-monitoring-dashboard-console/)
 - **Part 3 — Composable Micro-Apps:** [Living Spaces: Why and How We Compile Zero-Token Interactive Micro-Apps](/en/blog/living-spaces-zero-token-micro-apps/)

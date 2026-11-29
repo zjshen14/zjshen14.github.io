@@ -76,7 +76,7 @@ Following its workspace heuristic (`AGENTS.md`), the coordinator creates or link
 }
 ```
 
-Compiling that spec via `hq space create --from-json=space.json` builds `<vault>/living_spaces/q4-edge-cutover/index.html` in **0 additional LLM tokens**.
+Compiling that spec via `hq space create --from-json=space.json` builds `<vault>/living_spaces/q4-edge-cutover/index.html` in **0 additional LLM tokens**. For trips or active regional cutovers, passing `--tz=<IANA> --window-start=... --window-end=...` (say `--tz=Asia/Tokyo` for the Kyoto trip) also scaffolds a linked timezone Goal automatically so countdowns, briefs, and quiet hours shift to local time.
 
 ### Step 2 — Open it on Desktop or Phone
 
@@ -106,10 +106,11 @@ Because layout uses responsive CSS grids inline, the exact same file stacks clea
 
 ### Step 4 — Keep it live across days in 0 LLM tokens
 
-Think of `dataSources` in `space.json` like spreadsheet formulas. Instead of re-prompting the agent whenever branches merge or checklist gates clear, three instant Go commands keep the page fresh:
+Think of `dataSources` in `space.json` like spreadsheet formulas. Instead of re-prompting the agent whenever branches merge, live URLs/statuses change, or checklist gates clear, four instant Go commands keep the page fresh:
 
-- **`hq space refresh <slug>`:** Re-evaluates declared data sources (`workspaces`, active `goals`, `delegates` queues, `obs` task counts, or allowlisted `trusted_argv` binaries) and recompiles `index.html`.
+- **`hq space refresh <slug>`:** Re-evaluates declared data sources (`workspaces`, active `goals`, `delegates` queues, `obs` task counts, live `monitors`, or allowlisted `trusted_argv` binaries) and recompiles `index.html`.
 - **`hq space sync-goal <slug>`:** Pulls updated three-state milestones (**Open** / **Confirmed** / **Skipped**) from the linked goal straight into `kpi_strip` and `checklist_ledger`.
+- **`hq space note <slug> --title=... --text=... --tone=...`:** Appends a timestamped update card (`info`, `warn`, or `ok`) directly into the Space's `owner-notes` block and rebuilds without touching raw JSON.
 - **`hq space export-artifact <slug>`:** Writes the updated self-contained `space_<slug>.html` to your conversation artifact folder for mobile viewing.
 
 Every `{ "en": "...", "zh": "..." }` string compiles into inline `data-i18n` dictionaries switched immediately via **English / 中文**. *(Honest boundary: built-in compiler chrome like "All Views", "Filter this space…", and single-string items synced from `goals.json` still render in English today.)*

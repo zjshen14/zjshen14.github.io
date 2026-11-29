@@ -76,7 +76,7 @@ draft: false
 }
 ```
 
-命令行在本地瞬时编译出 `index.html`，**从这一刻起，大模型就不需要再为这套界面耗费哪怕 1 个 Token。**
+命令行在本地瞬时编译出 `index.html`，**从这一刻起，大模型就不需要再为这套界面耗费哪怕 1 个 Token。** 如果创建的是跨国旅行或异地现场项目，给 `hq space create` 带上 `--tz=<IANA> --window-start=... --window-end=...`（比如京都行程传入 `--tz=Asia/Tokyo`），还会在本地自动建好带时区的关联目标，让倒计时、早报和免打扰时段同步切到当地时间。
 
 ### 第 2 步：在桌面端和手机上随手打开
 
@@ -106,10 +106,11 @@ draft: false
 
 ### 第 4 步：过两天数据变了怎么更新？（0 LLM Token 保鲜）
 
-你可以把 `space.json` 里的 `dataSources` 看成电子表格里的公式——代码合并或待办核销后，三条瞬时 Go 命令原地刷新页面：
+你可以把 `space.json` 里的 `dataSources` 看成电子表格里的公式——代码合并、实时状态监控变化或待办核销后，四条瞬时 Go 命令原地刷新页面：
 
-- **`hq space refresh <slug>`：** 在 Go 里直接重算绑定的数据源（工作树 `workspaces`、活跃目标 `goals`、代理队列 `delegates`、活跃任务计数 `obs` 或白名单校验通过的 `trusted_argv` 只读脚本）并重编 HTML；
+- **`hq space refresh <slug>`：** 在 Go 里直接重算绑定的数据源（工作树 `workspaces`、活跃目标 `goals`、代理队列 `delegates`、活跃任务计数 `obs`、实时监控 `monitors` 或白名单校验通过的 `trusted_argv` 只读脚本）并重编 HTML；
 - **`hq space sync-goal <slug>`：** 把关联目标的最新三态卡点（**Open** / **Confirmed** / **Skipped**）同步进 KPI 与核查列表；
+- **`hq space note <slug> --title=... --text=... --tone=...`：** 直接向页面的 `owner-notes` 区块追加一条带时间戳的状态笔记（可选 `info` / `warn` / `ok`）并原子重编，不用手动改 JSON；
 - **`hq space export-artifact <slug>`：** 把更新后的单文件 `space_<slug>.html` 覆盖导出到会话 Artifact 目录供手机查阅。
 
 每条 `{ "en": "...", "zh": "..." }` 文本都会被编进页内 `data-i18n` 字典供前端瞬时切换。*（诚实边界：编译器内置的 “All Views”、“Filter this space…”、“READINESS” 等骨架按钮以及来自单语 `goals.json` 的清单标题，目前在页面上仍保持英文原文。）*
