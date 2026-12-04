@@ -9,6 +9,8 @@ tags: ["ai", "agent", "gemini", "antigravity", "golang", "productivity", "archit
 draft: false
 ---
 
+*Update: four weeks later, here's the full retrospective: [agy-hq, Four Weeks In: What Worked, What Broke, and What I Measured](/en/blog/agy-hq-four-weeks-in/).*
+
 Most AI coding setups behave like a single-task contractor: open one repository, start one chat, and wait while the agent reads files, edits code, and runs tests.
 
 A real personal assistant doesn't disappear for ten minutes just because you handed over one meaty assignment. Over a normal morning—moving between my laptop and my phone—my tasks rarely stay inside a single codebase or even inside software engineering. I want one home workspace where I can ask whether my 2pm slot is open, drop an incoming document into an inbox to summarize against my notes, and kick off bug fixes in two separate repositories—while the assistant in front of me stays immediately available for my next thought.
