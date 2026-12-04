@@ -1,121 +1,123 @@
 ---
-title: "What Actually Happened to Bitcoin on December 3–4, 2026"
-seoTitle: "Bitcoin's December 2026 Crash: Cryptography Risk, Leverage, and What Is Actually Exposed"
-description: "An engineering breakdown of Bitcoin's drop below $50,000 on December 3–4, 2026: what U.S. agencies and AI labs actually disclosed, which Bitcoin addresses are exposed, why the market cracked so hard, and what the soft-fork migration path looks like."
+title: "What Happened to Bitcoin on December 3–4, 2026"
+seoTitle: "Bitcoin's December 2026 Crash: Cryptography Warnings, Leverage, and Which Coins Are Exposed"
+description: "An engineer's breakdown of Bitcoin's fall below $50,000 on December 3–4, 2026: what U.S. agencies and AI labs disclosed, which Bitcoin outputs expose public keys, why a long-dated warning set off a liquidation cascade, and what a soft-fork fix would involve."
 pubDate: 2026-12-04T22:00:00Z
 tags: ["bitcoin", "crypto", "cryptography", "security", "post-quantum", "markets"]
 draft: false
 ---
 
-Over two sessions on December 3–4, 2026, Bitcoin dropped from roughly $59,000 to an intraday low of **$47,468**, breaking below $50,000 for the first time in two years ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)). Headlines tied the move to artificial intelligence breaking encryption.
+On Thursday, December 3, 2026, Bitcoin fell 12% to about $52,124 ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). On Friday it broke below $50,000 for the first time in two years, touching **$47,468** ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)). The headlines said AI was about to break encryption.
 
-Reading the primary statements alongside on-chain and market data points to a much more specific diagnosis: **a real long-term cryptographic warning collided with an already fragile, over-leveraged market.** That explains why the selloff was violent—and why it is not evidence that Bitcoin's cryptography was broken overnight or that BTC is heading to zero.
+The primary statements say something narrower. U.S. agencies warned that AI-assisted mathematics affects some cryptography in use today, and in the same statement said it is not an immediate, widespread threat. That warning hit a market already down about half from its peak, eight weeks into a losing streak, and leaning on its last major support band. The cryptographic risk is real but long-dated. The speed of the drop came from leverage and positioning, and nothing in the public record shows that Bitcoin's signatures were broken this week.
 
-Here is how the technical mechanism and the market structure fit together.
-
----
-
-## 1. What Was Actually Disclosed
-
-On Wednesday, December 2, the U.S. National Security Agency (NSA), the Cybersecurity and Infrastructure Security Agency (CISA), and the White House Office of the National Cyber Director issued a joint statement warning that frontier AI models have demonstrated the ability to solve some of the "most complex and previously unsolved" math problems, with "real implications" for cryptographic systems currently in use ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html); [AP News](https://apnews.com/article/bitcoin-cryptocurrencies-cryptography-anthropic-nsa-openai-1e6abba3256a98cad39f81ef2f42677d)). According to [AP News](https://apnews.com/article/bitcoin-cryptocurrencies-cryptography-anthropic-nsa-openai-1e6abba3256a98cad39f81ef2f42677d), **OpenAI** and **Anthropic** privately disclosed these math and cryptography findings to the U.S. government, prompting agencies to urge an accelerated migration to **post-quantum cryptography (PQC)**.
-
-Two details in the same reporting matter just as much as the headline:
-
-- **No immediate break was disclosed.** The NSA, CISA, and the Office of the National Cyber Director explicitly stated that recent advances "do not present an immediate and widespread threat" to cryptography currently in use, and did not name specific deployed standards as broken ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). Separately, Anthropic noted that unreleased versions of Claude had helped uncover theoretical weaknesses in post-quantum cryptography, adding that the test results "do not have practical, real-world consequences for today's security systems" ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)).
-- **The industry reaction still raised the temperature.** Major tech firms—including Anthropic, Apple, Google, Amazon, Microsoft, OpenAI, Oracle, and Cloudflare—issued a joint statement backing the government's push toward post-quantum standards ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html); [CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)). Cloudflare CEO Matthew Prince amplified the warning on social media, calling what they were briefed on a "big deal" and telling people to assume anything using **RSA or elliptic-curve cryptography** is affected ([CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)).
-
-From a security-engineering standpoint, that combination is easy to interpret and easy for markets to misread. Governments and infrastructure operators have been planning a multi-year transition away from RSA and elliptic-curve cryptography for years—partly because encrypted traffic captured today can be stored and decrypted later. AI-assisted mathematical advances compress that planning horizon and make PQC migration an operational priority rather than a distant 2030s checklist item. They are **not** a zero-day exploit draining keys on live networks today.
+This post covers what was disclosed, which Bitcoin outputs are actually exposed, why the price fell so hard, and what a protocol fix would take.
 
 ---
 
-## 2. Where Bitcoin Is Actually Exposed—and Where It Isn't
+## What Was Disclosed
 
-Bitcoin does not use RSA, and it does not encrypt the blockchain (the ledger is public). Its security rests on two different cryptographic primitives that fail in very different ways:
+On Wednesday, December 2, the National Security Agency (NSA), the Cybersecurity and Infrastructure Security Agency (CISA), and the White House Office of the National Cyber Director (ONCD) said in a joint statement that frontier AI models have demonstrated the ability to solve some of the "most complex and previously unsolved" math problems, with "real implications" for the cryptographic systems that secure digital infrastructure ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). The agencies said AI firms had recently disclosed discoveries that "impact the security of some cryptography currently in use," and urged an upgrade to **post-quantum cryptography (PQC)**. [AP News](https://apnews.com/article/bitcoin-cryptocurrencies-cryptography-anthropic-nsa-openai-1e6abba3256a98cad39f81ef2f42677d) reported that the disclosures came from **OpenAI** and **Anthropic**.
 
-1. **Digital signatures over `secp256k1` (elliptic-curve cryptography):** ECDSA (for legacy and SegWit v0 outputs) and Schnorr signatures (BIP 340, for Taproot) prove that you control the private key `d` corresponding to a public key `Q = d * G` without revealing `d`.
-2. **Cryptographic hash functions (`SHA-256` and `RIPEMD-160`):** Used for proof-of-work mining, block headers, transaction IDs, and hashing public keys into most Bitcoin addresses (`HASH160 = RIPEMD160(SHA256(pubkey))`).
+Three details in the same coverage matter as much as the headline:
 
-The crucial engineering distinction is that **to derive a private key from an elliptic-curve break, an attacker needs the raw public key `Q`—not just its hash.** Solving the elliptic-curve discrete logarithm problem does not invert `SHA-256` or `HASH160`.
+- **No immediate break.** The agencies said the advances "do not present an immediate and widespread threat to that cryptography," and did not name which standards are affected ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)).
+- **The one public result is theoretical, and it is about PQC.** Anthropic said unreleased versions of Claude helped uncover theoretical weaknesses in post-quantum cryptography, and that the results "do not have practical, real-world consequences for today's security systems" ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). The agencies have not said which standards the private disclosures affect.
+- **Industry statements raised the temperature anyway.** Anthropic, Apple, Google, Amazon, Microsoft, OpenAI, Oracle, and Cloudflare issued a joint statement backing the government's call to migrate ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html); [CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)). Cloudflare CEO Matthew Prince posted that what they had been briefed on was a "big deal" and told people to assume anything using RSA or elliptic-curve cryptography is affected ([CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)).
 
-That divides Bitcoin UTXOs into two very different exposure classes, which [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) calls **long-exposure** and **short-exposure** risk:
+To a security engineer, this reads as a schedule change, not a breach. Governments were already planning a multi-year move off RSA and elliptic-curve cryptography, partly because traffic recorded today can be decrypted later. [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) cites two of those deadlines: CNSA 2.0 requires software and networking equipment to move to post-quantum schemes by 2030, and NIST IR 8547 plans to disallow elliptic-curve cryptography in the U.S. federal government after 2035. AI-assisted cryptanalysis pulls that schedule forward. It is not a zero-day draining keys on live networks.
 
-| Output Type | Public Key Visible at Rest? | Exposure Profile |
+---
+
+## Where Bitcoin Is Exposed, and Where It Isn't
+
+Bitcoin does not use RSA, and it does not encrypt its ledger; every transaction is public. Its security rests on two primitives that fail in different ways:
+
+1. **Signatures over `secp256k1`.** ECDSA for legacy and SegWit v0 outputs, Schnorr (BIP 340) for Taproot. A signature proves you know the private key `d` behind the public key `Q = d * G` without revealing `d`. Breaking the elliptic-curve discrete logarithm problem (ECDLP) means recovering `d` from `Q`.
+2. **Hash functions (`SHA-256`, `RIPEMD-160`).** Used for proof of work, block and transaction IDs, and for committing to keys or scripts in most address types. P2PKH and P2WPKH commit to `HASH160(pubkey) = RIPEMD160(SHA256(pubkey))`; P2WSH commits to `SHA256(script)`.
+
+The distinction that matters: **an ECDLP break needs the public key itself.** It does nothing against `SHA-256` or `HASH160`, so a key that has only ever appeared on-chain as a hash stays out of reach until its owner reveals it by spending.
+
+That splits Bitcoin's UTXOs into the two classes [BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) calls **long exposure** and **short exposure**:
+
+| Output type | Public key on-chain before spending? | Exposure |
 | :--- | :--- | :--- |
-| **Legacy P2PK** (including Satoshi-era coinbase outputs) | **Yes** — raw public key sits in `scriptPubKey` | **Long-exposure:** attacker has unlimited offline time to work on `Q`. |
-| **Reused addresses** (P2PKH / P2WPKH / P2SH spent once) | **Yes** — prior spend revealed the public key in `scriptSig` or witness | **Long-exposure:** any remaining or newly deposited funds sit behind an already-public key. |
-| **Taproot (`bc1p...` / P2TR)** | **Yes** — embeds a 32-byte tweaked x-only public key directly in the output | **Long-exposure:** key-path spends require committing the public key directly on-chain. |
-| **Unspent hashed outputs** (fresh P2PKH, native SegWit `bc1q...` / P2WPKH, P2SH / P2WSH) | **No** — only a hash of the public key or script is on-chain | **Short-exposure only:** raw public key appears only in the mempool once you broadcast a spend, until block confirmation (~10 min avg). |
+| **P2PK** (including early coinbase outputs) and bare multisig (P2MS) | **Yes.** Raw keys sit in `scriptPubKey`. | **Long:** an attacker has unlimited offline time. |
+| **Reused addresses** (any P2PKH, P2SH, P2WPKH, or P2WSH address that has been spent from) | **Yes.** The earlier spend revealed the key or script in `scriptSig` or the witness. | **Long:** remaining and future deposits sit behind a public key. |
+| **Taproot** (`bc1p...`, P2TR) | **Yes.** The output holds a 32-byte x-only tweaked output key. | **Long:** anyone who recovers that key's discrete log can sign a key-path spend, even if the owner only planned script-path spends. |
+| **Never-spent hashed outputs** (P2PKH, P2SH, native SegWit `bc1q...` P2WPKH / P2WSH) | **No.** Only a hash is on-chain. | **Short only:** the key appears when a spend is broadcast and stays visible in the mempool until confirmation (blocks average about 10 minutes; low-fee transactions wait longer). |
 
-Two practical conclusions follow from that table:
+Keys can also leak off-chain. BIP-360 notes that extended public keys (xpubs) and wallet descriptors reveal the same information, so an xpub shared with a watch-only service exposes every address derived from it to that service and anyone it leaks to.
 
-- **Unspent hashed addresses are not sitting naked on-chain.** An attacker who eventually gains a slow or expensive elliptic-curve break can target static, already-revealed public keys first (old P2PK coins, reused addresses, Taproot key-path outputs). Attacking an unspent `bc1q...` address requires breaking `secp256k1` *faster than block confirmation time* while the transaction sits in the mempool, then racing a replacement transaction—a dramatically harder engineering bar.
-- **Nothing has been broken in the wild.** As of December 4, there is no public evidence that `secp256k1` has been cracked or that any coins have been stolen via cryptographic attack. As QCP Group senior sales trader Jayke Kyndrede told [CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html), there is "no public evidence that this encryption has been broken", even though the long-term direction of travel toward post-quantum upgrades is clear.
+Two practical conclusions:
+
+- **Never-spent hashed outputs are not sitting exposed.** A slow or expensive ECDLP break would go after keys that are already public: P2PK coins, reused addresses, Taproot outputs. Stealing from a never-spent `bc1q...` address means recovering the key between broadcast and confirmation, then getting a conflicting transaction mined first. That is a much higher bar.
+- **Nothing has been broken in the wild.** QCP Group senior sales trader Jayke Kyndrede told [CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html) there is "no public evidence that this encryption has been broken," while adding that because Bitcoin and Ethereum rely on elliptic-curve cryptography, "the sector does need to prepare for post-quantum cryptography."
 
 ---
 
-## 3. Why the Price Fell So Hard
+## Why the Price Fell So Hard
 
-If no cryptography broke on December 3, why did Bitcoin lose roughly a fifth of its value in 48 hours? Because the warning hit a market that was already stretched thin, heavily underwater, and sitting directly on multi-year technical support.
+If nothing broke, why did Bitcoin fall 12% in a day and break $50,000 the next? Because the warning landed on a market that was stretched, underwater, and sitting on multi-year support.
 
-### The two-day tape
+### Two days of trading
 
-- **Thursday, December 3:** Bitcoin dropped roughly **12%** to around **$52,124** (after hitting an intraday low of **$50,910.18**, its weakest level since August 2024) ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html); [CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)). Forced liquidations cascaded across crypto derivatives, crossing **$2.7 billion** across all cryptocurrencies on Thursday according to Coinglass ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html))—up from more than $2 billion earlier in the 24-hour window ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)), overwhelmingly wiping out leveraged longs.
-- **Historic on-chain capitulation:** Glassnode called Thursday Bitcoin's **"largest capitulation day ever"**, with holders realizing **$4 billion** in losses—surpassing the **$3.2 billion** peak set in June 2022—and recording Bitcoin's **largest liquidation in five years** ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
-- **Friday, December 4:** Selling carried through the $50,000 psychological line for the first time in two years. Bitcoin fell as low as **$47,468.29** and traded near **$48,256** (down 7% in CNBC's update, while [AFP](https://www.afp.com/en/bitcoin-slumps-10-fall-below-50000-tech-doubts-deepen) reported a drop of roughly 10% below $50,000 as broader tech doubts deepened) ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
+- **Thursday, December 3.** Bitcoin was down 12% at $52,124 in CNBC's Thursday report, after an intraday low of **$50,910.18**, its lowest since August 2024 ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html); [CoinDesk](https://www.coindesk.com/markets/2026/12/03/bitcoin-sinks-to-lowest-since-2024-as-nsa-and-cloudflare-warnings-stoke-cryptography-fears)). Coinglass counted more than $2 billion in liquidations over the preceding 24 hours, mostly long positions ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). By CNBC's Friday count, Thursday's liquidations across all cryptocurrencies topped **$2.7 billion** ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
+- **Record realized losses.** Glassnode called Thursday Bitcoin's "largest capitulation day ever": holders realized **$4 billion** in losses, above the **$3.2 billion** peak of June 2022, alongside Bitcoin's largest liquidation in five years ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html), citing Glassnode).
+- **Friday, December 4.** Bitcoin fell below $50,000 for the first time in two years, hitting **$47,468.29** and last trading at $48,256, down 7%, in CNBC's report ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)). [AFP](https://www.afp.com/en/bitcoin-slumps-10-fall-below-50000-tech-doubts-deepen) put the fall at about 10% as doubts about tech stocks deepened.
 
-### The fragile backdrop before the headline
+### The setup before the headline
 
-Glassnode's [Week 48 report (*Fear at the Floor*)](https://research.glassnode.com/the-week-onchain-week-48-2026/), published right before the breakdown, reads like an X-ray of a market waiting for a spark:
+Glassnode's Week 48 report, [*Fear at the Floor*](https://research.glassnode.com/the-week-onchain-week-48-2026/) (data as of December 1), describes the market the warning hit. Price had bounced to about $61K off the top of the $54K–$59K band, and almost every other gauge was strained:
 
 ```text
-  Pre-existing fragility (entering Dec 3)        Catalyst & Feedback Loop (Dec 3–4)
-  ────────────────────────────────────────       ──────────────────────────────────
-  • Already ~50% off Oct 2025 >$126K peak        1. NSA/CISA/ONCD + Cloudflare + Big Tech
-  • 8 straight down weeks (since mid-Oct)           PQC warnings hit crypto sentiment
-  • Sitting on $54K–$59K support band            2. Price snaps $54K support band
-  • Spot ETFs: largest monthly outflow in Nov;   3. >$2.7B forced liquidations +
-    avg ETF holder ~25% underwater                  $4B realized losses cascade
-  • Strong USD, ~5% 10Y yield, Fed hike ahead    4. Dec 4 AI/tech selloff compounds move
+  Before Dec 3 (Glassnode, data as of Dec 1)    Dec 3–4
+  ──────────────────────────────────────────    ──────────────────────────────────
+  • ~50% below Oct 2025 peak (>$126K)           1. NSA/CISA/ONCD warning, Big Tech
+  • 8 straight lower weekly closes                 statement, Cloudflare CEO posts
+  • Sitting on $54K–$59K support band           2. Price trades below the $54K floor
+  • Spot ETFs: record Nov outflow;              3. >$2.7B liquidations,
+    avg holder ~25% underwater                     $4B realized losses
+  • Strong dollar; Fed hike expected            4. Dec 4: AI/tech selloff adds to it
 ```
 
-Every piece of that setup mattered:
+- **Deep drawdown.** Bitcoin peaked above $126,000 in October 2025 and is down more than 60% since ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)). Bill Miller, chief investment officer at Miller Value Partners, told CNBC that owners' psyche "was already fragile, given that the price had already been cut in half from its peak."
+- **Eight red weeks on a key band.** Bitcoin had closed lower for eight consecutive weeks since mid-October; only the nine-week run into the May 2022 Luna collapse was longer. The $54K–$59K band had held every sell-off since 2024, and the weekly close sat well below the 200-week moving average near $68K ([Glassnode](https://research.glassnode.com/the-week-onchain-week-48-2026/)).
+- **ETF outflows and basis-trade unwinds.** November brought the largest monthly outflow for U.S. spot Bitcoin ETFs since launch, with outflows every session since mid-November and the average ETF holder about 25% underwater. Hedge-fund shorts closed in CME Bitcoin futures since early October add up to around 40% of the coins the ETFs lost over the same weeks, so up to that share of the outflow could be basis trades unwinding: selling with no view on where Bitcoin goes next ([Glassnode](https://research.glassnode.com/the-week-onchain-week-48-2026/)).
+- **Fear already priced into options.** Three-month skew had climbed to a level reached only around the 2022 Three Arrows Capital and FTX collapses and this year's February and June sell-offs ([Glassnode](https://research.glassnode.com/the-week-onchain-week-48-2026/)).
+- **Tight macro.** The U.S. Dollar Index had climbed since September to its highest level since March 2025, and the Fed was expected to raise rates at its meeting the following week ([Glassnode](https://research.glassnode.com/the-week-onchain-week-48-2026/)). CNBC also points to higher Fed rates and investor attention shifting to AI stocks as pressure on Bitcoin ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
+- **Friday's AI-stock spillover.** On December 4, AI and tech stocks sold off after a *Wall Street Journal* report that OpenAI missed its internal fourth-quarter revenue target, adding to Bitcoin's slide below $50,000 ([AFP](https://www.afp.com/en/bitcoin-slumps-10-fall-below-50000-tech-doubts-deepen)).
 
-- **Already deep in a drawdown:** Bitcoin peaked **above $126,000 in October 2025**; by December 4 it was **more than 60%** off that high, and owner psychology was already fragile after the price had been cut roughly in half entering the week ([CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
-- **Eight straight losing weeks and a thin floor:** Heading into December, Bitcoin had closed lower for **eight consecutive weeks**—a streak beaten only by the nine-week run into May 2022's Luna collapse—and was leaning directly on the **$54K–$59K** support band, well below its 200-week moving average near **$68K** ([Glassnode Week 48](https://research.glassnode.com/the-week-onchain-week-48-2026/)). Glassnode specifically warned that breaking below **$54K** would bring the Realized Price near **$53K** into view.
-- **Persistent ETF outflows and basis-trade unwinds:** November brought the **largest monthly outflow** for U.S. spot Bitcoin ETFs since launch, with outflows every session since mid-November and the average ETF holder roughly **25% underwater** ([Glassnode Week 48](https://research.glassnode.com/the-week-onchain-week-48-2026/)). Notably, Glassnode estimated that up to **~40%** of those ETF outflows since early October lined up with hedge funds unwinding CME Bitcoin futures basis trades—mechanical selling with no directional view on Bitcoin's fundamentals. Meanwhile, 3-month options skew had already climbed to levels seen around the 2022 Three Arrows Capital and FTX collapses.
-- **Tight macro conditions:** A stronger U.S. dollar since September, **10-year U.S. Treasury yields hovering around 5%**, and expectations that the **Federal Reserve would hike rates** at its December meeting were already draining liquidity from risk assets ([Glassnode Week 48](https://research.glassnode.com/the-week-onchain-week-48-2026/); [CNBC](https://www.cnbc.com/2026/12/04/bitcoin-price-today-quantum-fears.html)).
-- **Friday's AI-stock spillover:** On December 4, broader risk appetite took a second hit as AI and tech stocks sold off following a *Wall Street Journal* report that OpenAI missed its internal Q4 revenue target, compounding Bitcoin's move below $50,000 ([AFP](https://www.afp.com/en/bitcoin-slumps-10-fall-below-50000-tech-doubts-deepen)).
+Glassnode did not call a crash. It leaned bullish while price held the band, and named a weekly close below $54K as the break that would bring the Realized Price (the average cost basis of all coins, near $53K) into view and could start a multi-year downtrend. Thursday's selling took price through that level; the weekly close is still pending as I write this.
 
-### The tell that Dec 3 was a crypto-specific trigger
+### Equities read the same news differently
 
-One clean piece of cross-market evidence separates the two days: **on Thursday, December 3, the Nasdaq closed higher** while Bitcoin plunged 12%, and cybersecurity and quantum-computing stocks—including CrowdStrike, Palo Alto Networks, IBM, and IonQ—**climbed 6% to 10%** in premarket trading ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)).
-
-Equities read the December 2–3 advisories as an enterprise upgrade cycle for security vendors. Crypto—leveraged, already sitting on $54K support after eight red weeks, and priced directly on cryptographic trust—read the exact same advisories through a liquidation cascade.
-
----
-
-## 4. Can Bitcoin Fix It?
-
-Technically, yes. Bitcoin does not need to scrap its ledger or perform a contentious hard fork to add post-quantum protection; SegWit witness versions were explicitly designed to introduce new output types and signature verification rules via **backward-compatible soft forks**.
-
-Concrete protocol work is already in draft form. The most visible starting point is **[BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) (Pay-to-Merkle-Root, or P2MR)**, a draft soft-fork specification that keeps Taproot's script tree and tapscript capabilities while **removing the exposed key-path spend**, so new script-tree outputs do not leave a raw public key exposed on-chain to long-exposure attacks. As BIP-360's authors note explicitly, closing **short-exposure** (mempool) attacks requires a follow-on soft fork adding actual **post-quantum signature schemes** (such as hash-based or lattice-based signatures).
-
-Being honest as an engineer means admitting the hard parts are real—and none of them are quick:
-
-1. **Block space and verification weight:** Post-quantum signatures and public keys are orders of magnitude larger than 64-byte Schnorr signatures. Adopting them forces careful trade-offs around witness weight, block capacity, fee economics, and full-node verification cost.
-2. **Social consensus:** A bank or CDN can roll out new TLS cipher suites over a few quarters by top-down mandate. Bitcoin cannot. Soft-fork activation requires rough consensus across core developers, wallet maintainers, exchanges, node operators, and miners—a process that historically takes years, not weeks.
-3. **Migration and legacy exposed coins:** Even after a post-quantum output type ships, every holder has to move UTXOs manually. The hardest governance question is what happens to dormant, lost, or Satoshi-era coins whose public keys are already sitting in P2PK outputs: do you leave them untouched (accepting that the first capable attacker could eventually sweep them and dump them on the market), or do you propose a freeze/sunset deadline that cuts straight against Bitcoin's immutability norm?
-
-None of those problems are trivial. They also describe a **multi-year systems-engineering and governance challenge**, not an overnight protocol death sentence.
+On Thursday, after the joint statement, CrowdStrike, Palo Alto Networks, IBM, and IonQ climbed between 6% and 10% in premarket trading ([CNBC](https://www.cnbc.com/2026/12/03/bitcoin-btc-crypto-quantum-security-risks.html)). Security and quantum-computing stocks traded the advisory as a coming upgrade cycle. Crypto, leveraged, eight weeks into a decline, and priced directly on trust in its cryptography, traded the same advisory as a liquidation trigger. Friday was different: the AI-stock selloff hit risk assets broadly.
 
 ---
 
-## 5. What a Holder Can Actually Do Now
+## Can Bitcoin Fix It?
 
-Panic is usually the worst response to a multi-year technical risk. Three practical habits make more sense than staring at five-minute candles:
+Technically, yes, and without a hard fork. SegWit reserved witness versions 0 through 16; older nodes treat outputs with an unknown version as anyone-can-spend, so new output types and verification rules can be added by soft fork. Taproot was witness version 1.
 
-1. **Clean up address hygiene.** Stop reusing addresses. If you still hold funds on legacy P2PK outputs or addresses you have previously spent from—or if you prefer not to leave raw public keys exposed at rest—consolidating onto fresh, unused native SegWit (`bc1q...` / P2WPKH) addresses eliminates static long-exposure risk today. (Spending reveals the old key once during confirmation, after which the new output is hashed on-chain.)
-2. **Don't sell blindly into forced capitulation.** A day with $4 billion in realized losses and over $2.7 billion in automated liquidations is dominated by margin calls and stop-loss cascades, not calm revaluation of cryptography timelines. If your thesis changes, reassess when order books are not in freefall.
-3. **Size positions for volatility and real tail risk.** Bitcoin routinely experiences 50%–75%+ cycle drawdowns, and the post-quantum transition is a genuine multi-year execution risk—especially on governance. Position sizing without leverage is what keeps a long-term engineering overhang from turning into a 24-hour forced exit.
+The most concrete proposal is **[BIP-360](https://github.com/bitcoin/bips/blob/master/bip-0360.mediawiki) (Pay-to-Merkle-Root, P2MR)**, a draft soft fork. P2MR outputs use witness version 2 (`bc1z...` addresses) and keep Taproot's script trees and tapscript, but remove the key-path spend: the output commits only to a Merkle root, so no public key is on-chain until a leaf script is spent. Its stated goal covers both quantum computers and "future cryptanalytic approaches that may compromise the elliptic curve cryptography (ECC) used by Bitcoin", which is the scenario this week's warnings describe. The authors are explicit that P2MR addresses long exposure only. Protecting keys exposed in the mempool may require post-quantum signatures, which they plan to cover in a separate proposal. The trade-off is size: every P2MR spend is a script-path spend, so a depth-1 P2MR witness is 135 bytes against 66 bytes for a P2TR key-path spend.
+
+The hard parts are real, and none of them are quick:
+
+1. **Signature size.** A Schnorr signature is 64 bytes. NIST's ML-DSA-44 signature is 2,420 bytes ([FIPS 204](https://csrc.nist.gov/pubs/fips/204/final)) and SLH-DSA-SHA2-128s is 7,856 bytes ([FIPS 205](https://csrc.nist.gov/pubs/fips/205/final)), roughly 38 and 123 times larger. Adopting either means trade-offs in witness weight, block capacity, fees, and full-node validation cost.
+2. **Social consensus.** A bank or CDN can roll out new TLS cipher suites in a few quarters by mandate. Bitcoin cannot. Soft-fork activation needs rough consensus among developers, wallet maintainers, exchanges, node operators, and miners, and past upgrades took years, not weeks.
+3. **Migrating exposed coins.** Even after a post-quantum output type ships, every holder has to move their own UTXOs. The hardest question is what to do with dormant, lost, or Satoshi-era coins whose keys are already public in P2PK outputs: leave them, accepting that the first capable attacker could sweep and sell them, or set a freeze or sunset deadline that cuts against Bitcoin's immutability norm.
+
+That is a multi-year engineering and governance problem. It is not an overnight death sentence for the protocol.
+
+---
+
+## What a Holder Can Do Now
+
+Panic is a poor response to a multi-year technical risk. Three habits are more useful than watching five-minute candles:
+
+1. **Fix address hygiene.** Don't reuse addresses, and be careful who gets your xpub. If you hold coins in P2PK outputs, reused addresses, or Taproot outputs and want to remove at-rest key exposure, moving them to fresh, never-used native SegWit (`bc1q...`, P2WPKH) addresses does that today. The spend reveals the old key once during confirmation; the new output shows only a hash until you spend it.
+2. **Don't sell into forced liquidation.** A day with $4 billion in realized losses and more than $2.7 billion in liquidations is driven by margin calls and stop-loss cascades, not a calm repricing of cryptography timelines. If your thesis changes, reassess when order books are not in freefall.
+3. **Size for volatility and tail risk.** Past Bitcoin bear markets bottomed three quarters or more below their highs ([Glassnode](https://research.glassnode.com/the-week-onchain-week-48-2026/)), and the post-quantum transition adds a multi-year governance risk on top. Sizing without leverage keeps a long-term overhang from turning into a forced exit within 24 hours.
 
 *Disclaimer: This post is an engineering and market-structure note for informational purposes only, and is not financial or investment advice.*
