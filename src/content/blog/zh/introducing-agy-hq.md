@@ -9,7 +9,7 @@ tags: ["ai", "agent", "gemini", "antigravity", "golang", "productivity", "archit
 draft: false
 ---
 
-*更新：四周后的完整复盘见此（英文）：[agy-hq, Four Weeks In: What Worked, What Broke, and What I Measured](/en/blog/agy-hq-four-weeks-in/)。*
+*更新：四周后的完整复盘见此：[agy-hq 跑满四周复盘：做对了什么、踩了哪些坑、以及真实数据](/zh/blog/agy-hq-four-weeks-in/)。*
 
 大多数 AI 编程工具默认的工作方式，更像一个“单线程外包工”：打开一个代码仓库，发起一段对话，然后干等着它读文件、改代码、跑完测试。
 
