@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="338" viewBox="0 0 720 338" role="img" aria-labelledby="title desc"><title id="title">Why Post-Quantum Signatures Are Hard: Signature Size Comparison</title><desc id="desc">Proportional bar comparison of 64-byte Bitcoin Schnorr signatures against NIST ML-DSA-44 (2,420 bytes, ~38x) and SLH-DSA-SHA2-128s (7,856 bytes, ~123x), plus BIP-360 scope.</desc><defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#14746a"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5b46b2"/>
+    </marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#9c5700"/>
+    </marker>
+    <marker id="arr-coral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#b84a39"/>
+    </marker>
+  </defs><rect width="720" height="338" fill="#fbfaf7" rx="16"/><g font-family="Noto Sans CJK SC, Noto Sans, system-ui, -apple-system, sans-serif"><text x="28" y="42" font-size="18.2" fill="#1e293b" font-weight="700" >Why Post-Quantum Signatures Are Hard: Signature Size Comparison</text><text x="28" y="66" font-size="12.6" fill="#52606d" font-weight="400" >Bitcoin Schnorr (BIP 340) versus NIST post-quantum standards (FIPS 204 / FIPS 205)</text><rect x="24" y="86" width="672" height="166" rx="14" fill="#ffffff" stroke="#d5dce2" stroke-width="1.6"/><text x="40" y="120" font-size="12.6" fill="#1e293b" font-weight="700" >Schnorr (BIP 340)</text><text x="40" y="136" font-size="10.6" fill="#52606d" font-weight="400" >Current Bitcoin sig</text><rect x="224" y="110" width="330" height="24" rx="6" fill="#f4f6f8" /><rect x="224" y="110" width="6" height="24" rx="6" fill="#14746a" /><text x="240" y="127" font-size="12.2" fill="#14746a" font-weight="700" >64 B (1×)</text><text x="40" y="168" font-size="12.6" fill="#1e293b" font-weight="700" >ML-DSA-44 (FIPS 204)</text><text x="40" y="184" font-size="10.6" fill="#52606d" font-weight="400" >Lattice-based NIST std</text><rect x="224" y="158" width="330" height="24" rx="6" fill="#f4f6f8" /><rect x="224" y="158" width="102" height="24" rx="6" fill="#5b46b2" /><text x="336" y="175" font-size="12.2" fill="#5b46b2" font-weight="700" >2,420 B (~38×)</text><text x="40" y="216" font-size="12.6" fill="#1e293b" font-weight="700" >SLH-DSA-SHA2-128s</text><text x="40" y="232" font-size="10.6" fill="#52606d" font-weight="400" >Hash-based (FIPS 205)</text><rect x="224" y="206" width="330" height="24" rx="6" fill="#f4f6f8" /><rect x="224" y="206" width="330" height="24" rx="6" fill="#b84a39" /><text x="564" y="223" font-size="12.2" fill="#b84a39" font-weight="700" >7,856 B (~123×)</text><rect x="24" y="266" width="672" height="54" rx="12" fill="#f2effb" stroke="#cbbef5" stroke-width="1.4"/><text x="40" y="288" font-size="11.9" fill="#5b46b2" font-weight="700" >First-step draft · BIP-360 (P2MR, witness v2 / bc1z...): drops Taproot key-path to stop long exposure</text><text x="40" y="308" font-size="10.6" fill="#1e293b" font-weight="500" >Trade-off: 135 B vs. 66 B witness (P2TR key-path) · Mempool defense still needs a separate PQ-sig soft fork</text></g></svg>

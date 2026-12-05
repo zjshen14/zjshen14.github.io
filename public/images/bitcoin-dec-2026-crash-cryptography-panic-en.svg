@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc"><title id="title">Bitcoin Broke $50K on an AI Cryptography Warning. Nothing Broke.</title><desc id="desc">Engineer breakdown of Bitcoin falling below $50,000 on Dec 3–4, 2026: $4B record realized losses, zero proven cryptographic breaks, address exposure boundaries, and BIP-360 / post-quantum soft-fork trade-offs.</desc><defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#14746a"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5b46b2"/>
+    </marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#9c5700"/>
+    </marker>
+    <marker id="arr-coral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#b84a39"/>
+    </marker>
+  </defs><rect width="1200" height="630" fill="#f4f0e8" rx="16"/><g font-family="Noto Sans CJK SC, Noto Sans, system-ui, -apple-system, sans-serif"><text x="64" y="78" font-size="24" fill="#5b46b2" font-weight="600" >DevLog · Bitcoin, Cryptography &amp; Market Structure</text><text x="64" y="152" font-size="48" fill="#1e293b" font-weight="700" >Bitcoin Broke $50K on an AI Warning.</text><text x="64" y="218" font-size="48" fill="#1e293b" font-weight="700" >Nothing Actually Broke.</text><rect x="64" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#e5b8b0" stroke-width="2"/><rect x="428" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#b5dfd8" stroke-width="2"/><rect x="792" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#cbbef5" stroke-width="2"/><text x="92" y="328" font-size="20.5" fill="#52606d" font-weight="600" >Dec 3–4 Tape &amp; Liquidation</text><text x="92" y="408" font-size="34" fill="#b84a39" font-weight="700" >$4B Realized Loss</text><text x="92" y="468" font-size="16" fill="#52606d" font-weight="400" >Low $47,468 · &gt;$2.7B Thu liquidations</text><text x="456" y="328" font-size="20.5" fill="#52606d" font-weight="600" >Cryptographic Reality</text><text x="456" y="408" font-size="36" fill="#14746a" font-weight="700" >0 Proven Breaks</text><text x="456" y="468" font-size="16" fill="#52606d" font-weight="400" >Never-spent bc1q stays hashed at rest</text><text x="820" y="328" font-size="20.5" fill="#52606d" font-weight="600" >Post-Quantum Engineering</text><text x="820" y="408" font-size="36" fill="#5b46b2" font-weight="700" >38×–123× Sigs</text><text x="820" y="468" font-size="15.5" fill="#52606d" font-weight="400" >BIP-360 soft fork + multi-year consensus</text><text x="64" y="582" font-size="20.5" fill="#1e293b" font-weight="600" >zjshen14.github.io · Primary sources: NSA/CISA, CNBC, Glassnode, BIP-360, NIST FIPS 204/205</text></g></svg>
