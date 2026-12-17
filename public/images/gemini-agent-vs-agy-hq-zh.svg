@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc"><title id="title">Google 白送了我半个 Agent Harness，剩下那一半我为什么还留着</title><desc id="desc">实测研究 Google 免费 Gemini Agent 与本地 Go Harness agy-hq 的能力边界、三条永久断层，以及 RFC-0037（v0.5）下一步路线。</desc><defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#14746a"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5b46b2"/>
+    </marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#9c5700"/>
+    </marker>
+    <marker id="arr-coral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#b84a39"/>
+    </marker>
+    
+  </defs><rect width="1200" height="630" fill="#f4f0e8" rx="16"/><g font-family="Noto Sans CJK SC, Noto Sans, system-ui, -apple-system, sans-serif"><text x="64" y="78" font-size="24" fill="#5b46b2" font-weight="600" >DevLog · AI Agent 架构对比与路线复盘</text><text x="64" y="152" font-size="46" fill="#1e293b" font-weight="700" >Google 白送了我半个 Agent Harness，</text><text x="64" y="218" font-size="44" fill="#1e293b" font-weight="700" >剩下那一半我为什么还留着（与下一步）</text><rect x="64" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#b5dfd8" stroke-width="2"/><rect x="428" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#cbbef5" stroke-width="2"/><rect x="792" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#f3d39c" stroke-width="2"/><text x="92" y="328" font-size="20.5" fill="#52606d" font-weight="600" >免费云端 Gemini Agent</text><text x="92" y="408" font-size="35" fill="#14746a" font-weight="700" >$0 全天候云端</text><text x="92" y="468" font-size="15.5" fill="#52606d" font-weight="400" >接管晨报、电话、支付与 Google 琐事</text><text x="456" y="328" font-size="20.5" fill="#52606d" font-weight="600" >合并后仍存在的 3 条断层</text><text x="456" y="408" font-size="34" fill="#5b46b2" font-weight="700" >托管 · 审计 · 本地</text><text x="456" y="468" font-size="15.5" fill="#52606d" font-weight="400" >纯文本记忆 · Go 钩子 · 本地仓库与 CLI</text><text x="820" y="328" font-size="20.5" fill="#52606d" font-weight="600" >下一步：RFC-0037 &amp; 0038</text><text x="820" y="408" font-size="32" fill="#9c5700" font-weight="700" >口袋 · 胶囊 · 雷达</text><text x="820" y="468" font-size="15.5" fill="#52606d" font-weight="400" >Telegram 审批 · &lt;=8 KiB · 预研控制台</text><text x="64" y="582" font-size="19.2" fill="#1e293b" font-weight="600" >zjshen14.github.io · Gemini Agent（2026.12）× agy-hq（335 commits · 65 条端到端测试 · 纯标准库 Go）</text></g></svg>
