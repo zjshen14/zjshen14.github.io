@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc"><title id="title">Google Just Gave Away Half My Agent Harness. Here's the Half I'm Keeping.</title><desc id="desc">Studying Google's free Gemini Agent alongside agy-hq: what cloud owns, the three fault lines that survive a merge, and what RFC-0037 builds next.</desc><defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#64748b"/>
+    </marker>
+    <marker id="arr-teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#14746a"/>
+    </marker>
+    <marker id="arr-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#5b46b2"/>
+    </marker>
+    <marker id="arr-amber" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#9c5700"/>
+    </marker>
+    <marker id="arr-coral" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M0 0 L8 4 L0 8 Z" fill="#b84a39"/>
+    </marker>
+    
+  </defs><rect width="1200" height="630" fill="#f4f0e8" rx="16"/><g font-family="Noto Sans, system-ui, -apple-system, sans-serif"><text x="64" y="78" font-size="24" fill="#5b46b2" font-weight="600" >DevLog · Agent Harness &amp; Local-First Systems</text><text x="64" y="152" font-size="48" fill="#1e293b" font-weight="700" >Google Just Gave Away Half My</text><text x="64" y="218" font-size="48" fill="#1e293b" font-weight="700" >Agent Harness. Here's What Survives.</text><rect x="64" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#b5dfd8" stroke-width="2"/><rect x="428" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#cbbef5" stroke-width="2"/><rect x="792" y="274" width="344" height="246" rx="20" fill="#ffffff" stroke="#f3d39c" stroke-width="2"/><text x="92" y="328" font-size="20.5" fill="#52606d" font-weight="600" >Free Gemini Agent</text><text x="92" y="408" font-size="35" fill="#14746a" font-weight="700" >$0 Always-On</text><text x="92" y="468" font-size="15.5" fill="#52606d" font-weight="400" >Owns uptime, Gmail, calls &amp; Google Pay</text><text x="456" y="328" font-size="20.5" fill="#52606d" font-weight="600" >3 Permanent Fault Lines</text><text x="456" y="408" font-size="26.5" fill="#5b46b2" font-weight="700" >Custody · Audit · Local</text><text x="456" y="468" font-size="15.5" fill="#52606d" font-weight="400" >Plain-text vault · Go hooks · local tools</text><text x="820" y="328" font-size="20.5" fill="#52606d" font-weight="600" >Next: RFC-0037 &amp; 0038</text><text x="820" y="408" font-size="34" fill="#9c5700" font-weight="700" >Pocket · Radar</text><text x="820" y="468" font-size="15.5" fill="#52606d" font-weight="400" >Telegram 1-tap · &lt;=8 KiB · prep-first</text><text x="64" y="582" font-size="19.6" fill="#1e293b" font-weight="600" >zjshen14.github.io · Gemini Agent (Dec 2026) × agy-hq (335 commits · 65 E2E tests · stdlib Go)</text></g></svg>
